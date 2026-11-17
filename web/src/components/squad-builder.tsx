@@ -5,9 +5,11 @@
 // first deadline the FPL API exposes no squads at all, so every real id 404s and the sample
 // team is the only thing anyone can look at. This is the way in for everyone else.
 //
-// Two panes, one job. The squad is always visible with its empty slots showing, because the
-// thing you most need to know while picking is what you still need. The picker below defaults
-// to whichever position still has a gap, so the common path is: open, tap, tap, tap.
+// Two panes, one job. From tablet width up the squad is always visible with its empty slots
+// showing, because the thing you most need to know while picking is what you still need. On a
+// phone it folds to one line ("7 of 15 picked") so the search stays on screen; one tap opens it.
+// The picker below defaults to whichever position still has a gap, so the common path is: open,
+// tap, tap, tap.
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -93,6 +95,8 @@ export function SquadBuilder({
   // `null` means "untouched, still showing whatever we arrived with".
   const [edited, setEdited] = useState<number[] | null>(null);
   const [viewingOverride, setViewingOverride] = useState<boolean | null>(null);
+  // Phones only: the picked squad folds to one line so the search sits above the fold.
+  const [showPicks, setShowPicks] = useState(false);
   const ids = edited ?? initial;
   const viewing = viewingOverride ?? linked.length > 0;
 
@@ -173,7 +177,14 @@ export function SquadBuilder({
         onView={() => setViewingOverride(true)}
       />
 
-      <SquadSlots picks={picks} onRemove={remove} />
+      <button type="button" onClick={() => setShowPicks((v) => !v)} aria-expanded={showPicks}
+        className="btn-quiet press flex min-h-10 items-center justify-between px-3 text-[13px] md:hidden">
+        <span>{`Your squad · ${picks.length} of ${SQUAD_SIZE} picked`}</span>
+        <span className="text-muted">{showPicks ? "Hide" : "Show"}</span>
+      </button>
+      <div className={showPicks ? "" : "hidden md:block"}>
+        <SquadSlots picks={picks} onRemove={remove} />
+      </div>
 
       <Picker pool={pool} picks={picks} onAdd={add} />
     </main>

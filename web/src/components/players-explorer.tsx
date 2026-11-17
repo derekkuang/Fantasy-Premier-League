@@ -144,9 +144,13 @@ export function PlayersExplorer({ predictions, gw, initialView = "all" }: {
   return (
     <div className="flex flex-col gap-3">
       {/* views */}
-      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
+      <div role="group" aria-label="View"
+        className="-mx-4 flex gap-5 overflow-x-auto border-b border-[var(--line)] px-4 [scrollbar-width:none] md:mx-0 md:px-0">
         {VIEWS.map((v) => (
-          <button key={v.id} onClick={() => pick(v.id)} aria-pressed={view === v.id} className={chip(view === v.id)}>
+          <button key={v.id} onClick={() => pick(v.id)} aria-pressed={view === v.id}
+            className={`press flex min-h-10 flex-none items-center border-b-2 text-[15px] font-semibold ${
+              view === v.id ? "border-[var(--fg)] text-[var(--fg)]" : "border-transparent text-muted hover:text-[var(--fg)]"
+            }`}>
             {v.label}
           </button>
         ))}
