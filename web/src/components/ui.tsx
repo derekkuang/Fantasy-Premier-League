@@ -21,11 +21,12 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/** A big number with a caption underneath — the projected-points hero, bank, etc. */
-export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
+/** A number with a caption underneath. `lead` is the card's headline (the projected points), large
+ *  and green; the rest (bank, transfers) stay small beside it. */
+export function Stat({ label, value, sub, lead = false }: { label: string; value: ReactNode; sub?: ReactNode; lead?: boolean }) {
   return (
     <div className="flex flex-col">
-      <span className="t-display text-[32px] font-bold tabular-nums">{value}</span>
+      <span className={`font-bold tabular-nums ${lead ? "t-display text-[32px] text-[var(--emerald-text)]" : "t-title text-[18px]"}`}>{value}</span>
       <span className="mt-1 text-[12px] text-muted">{label}</span>
       {sub ? <span className="text-[12px] text-muted">{sub}</span> : null}
     </div>

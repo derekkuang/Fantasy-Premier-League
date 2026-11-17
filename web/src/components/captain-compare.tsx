@@ -57,8 +57,9 @@ export function CaptainCompare({
                 <span className="text-[12px] text-muted">{pick.team} · {pick.ownership.toFixed(0)}% owned</span>
               </span>
             </div>
-            <span className="flex-none text-[15px] font-bold tabular-nums">
-              {pick.xp.toFixed(1)} <span className="text-[13px] font-normal text-muted">xP × 2</span>
+            <span className="flex-none tabular-nums">
+              <span className="text-[18px] font-bold text-[var(--emerald-text)]">{pick.xp.toFixed(1)}</span>{" "}
+              <span className="text-[13px] text-muted">xP × 2</span>
             </span>
           </div>
         )}

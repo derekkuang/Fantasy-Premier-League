@@ -75,7 +75,7 @@ export function SquadBoard({
       )}
 
       <PitchFrame>
-        <ol className="relative flex min-h-[452px] flex-col justify-between gap-2.5 px-2 pb-[18px] pt-4">
+        <ol className="relative flex min-h-[452px] lg:min-h-[540px] flex-col justify-between gap-2.5 px-2 pb-[18px] pt-4">
           {rows.map((row) => (
             <li key={row.pos} className="flex min-w-0 items-start justify-center gap-0.5">
               {row.players.map((p) => (
@@ -124,7 +124,7 @@ function PlayerToken({ player, pip, isCaptain, onOpen }: { player: SquadPlayer; 
       title={`${player.web_name} — tap for detail`}
       // Fluid, not 74px fixed: five midfielders at 74px are wider than a phone. Shares the row,
       // so a row of two or three gets wider shirts and fewer cut-off names.
-      className="press relative flex min-w-0 max-w-[88px] flex-1 flex-col items-center gap-1 rounded-control pt-0.5 text-inherit hover:bg-white/[.09] focus-visible:ring-2 focus-visible:ring-white/60"
+      className="press relative flex min-w-0 max-w-[88px] lg:max-w-[104px] flex-1 flex-col items-center gap-1 rounded-control pt-0.5 text-inherit hover:bg-white/[.09] focus-visible:ring-2 focus-visible:ring-white/60"
     >
       <div className="relative h-11 w-[46px]">
         <Jersey

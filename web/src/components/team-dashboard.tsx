@@ -1,7 +1,8 @@
 "use client";
 // Orchestrates the interactive dashboard. Owns the live XI (starterIds), the captain basis,
 // and the open-player sheet — so projected points, formation, captain, and swap deltas all
-// recompute together. Responsive: single column on mobile, pitch | cards on desktop.
+// recompute together. Responsive: one column on mobile (totals, pitch, decisions); on desktop the
+// pitch fills the left column and the totals sit above the decision cards on the right.
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -125,36 +126,38 @@ export function TeamDashboard({
         </p>
       )}
 
-      <Card className="p-5">
-        <div className="flex items-end justify-between gap-4">
-          <Stat
-            label="projected points, best XI"
-            value={starters.length ? projected.toFixed(1) : "—"}
-          />
-          <div className="flex gap-6 text-right">
-            <Stat label="bank" value={`£${data.bank.toFixed(1)}`} />
-            {manual ? (
-              <Stat label="squad cost" value={`£${(100 - data.bank).toFixed(1)}`} />
-            ) : (
-              <Stat label={data.free_transfers === 1 ? "free transfer" : "free transfers"} value={data.free_transfers} />
-            )}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start">
+        <Card className="p-5 lg:col-start-2 lg:row-start-1">
+          <div className="flex items-end justify-between gap-4">
+            <Stat
+              lead
+              label="projected points, best XI"
+              value={starters.length ? projected.toFixed(1) : "—"}
+            />
+            <div className="flex gap-6 text-right">
+              <Stat label="bank" value={`£${data.bank.toFixed(1)}`} />
+              {manual ? (
+                <Stat label="squad cost" value={`£${(100 - data.bank).toFixed(1)}`} />
+              ) : (
+                <Stat label={data.free_transfers === 1 ? "free transfer" : "free transfers"} value={data.free_transfers} />
+              )}
+            </div>
           </div>
+        </Card>
+        <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <SquadBoard
+            squad={data.squad}
+            fixtures={fixtures}
+            starterIds={starterIds}
+            captainId={captainId}
+            isModified={isModified}
+            lastSwap={lastSwap}
+            onOpen={setOpenId}
+            onReset={resetXI}
+          />
         </div>
-      </Card>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)] lg:items-start">
-        <SquadBoard
-          squad={data.squad}
-          fixtures={fixtures}
-          starterIds={starterIds}
-          captainId={captainId}
-          isModified={isModified}
-          lastSwap={lastSwap}
-          onOpen={setOpenId}
-          onReset={resetXI}
-        />
-
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-2">
           <CaptainCompare starters={starters} basis={basis} onBasis={setBasis} captainId={captainId} />
           {!manual && <TransferCard move={data.best_transfer} freeTransfers={data.free_transfers} />}
           <BalanceCard flags={health.flags} />
