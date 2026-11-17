@@ -53,9 +53,9 @@ const ORDINAL = ["", "first", "2nd", "3rd", "4th", "5th"];
 
 function Tile({ label, value, emerald = false }: { label: string; value: string; emerald?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[12px] border border-[var(--line)] px-3 py-2.5">
+    <div className="tile flex flex-col gap-1 px-3 py-2.5">
       <span
-        className="t-title text-[20px] font-bold leading-none tabular-nums"
+        className="t-title text-[18px] font-bold leading-none tabular-nums"
         style={emerald ? { color: "var(--emerald-text)" } : undefined}
       >
         {value}
@@ -131,7 +131,7 @@ export function PlayerSheet({
   const bestSwap = swap?.options[0];
 
   return (
-    <Sheet onClose={onClose} label={`${player.web_name}, player detail`} className="lg:max-w-[520px] lg:rounded-[20px]">
+    <Sheet onClose={onClose} label={`${player.web_name}, player detail`} className="lg:max-w-[520px]">
       {(dismiss) => (
         <>
           {/* who */}
@@ -154,7 +154,7 @@ export function PlayerSheet({
               {duties.map(([label, n]) => (
                 <span
                   key={label}
-                  className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold ${
+                  className={`rounded-control border px-2.5 py-1 text-[12px] font-semibold ${
                     n === 1 ? "border-[var(--emerald-deep)] bg-[var(--emerald-deep)] text-white" : "border-[var(--line)]"
                   }`}
                 >
@@ -167,7 +167,7 @@ export function PlayerSheet({
           {/* availability, only when FPL has flagged him: the explanation for a number that would
               otherwise look broken. The factor has already been applied upstream. */}
           {flagged && (
-            <div className="flex flex-col gap-1 rounded-[12px] border border-[var(--amber-br)] bg-[var(--amber-bg)] px-3 py-2.5">
+            <div className="flex flex-col gap-1 rounded-control border border-[var(--amber-br)] bg-[var(--amber-bg)] px-3 py-2.5">
               <span className="text-[13px] font-semibold text-[var(--amber-fg)]">
                 {a.factor === 0
                   ? `${a.label ?? "Unavailable"}: projected to miss this gameweek`
@@ -195,20 +195,20 @@ export function PlayerSheet({
                     <div
                       key={`${f.gw}-${f.opp}`}
                       title={`GW${f.gw} v ${f.opp} (${f.home ? "home" : "away"}), difficulty ${f.fdr} of 5`}
-                      className="flex flex-col items-center gap-0.5 rounded-[10px] px-0.5 py-1.5"
+                      className="flex flex-col items-center gap-0.5 rounded-control px-0.5 py-1.5"
                       style={{ background: `color-mix(in oklab, ${c} 16%, transparent)` }}
                     >
                       <span className="text-[11px] tabular-nums text-muted">GW{f.gw}</span>
                       <span className="flex items-center gap-1">
                         <span className="font-mono text-[12px] font-semibold">{oppLabel(f.opp, f.home)}</span>
                         <span
-                          className="grid h-4 min-w-4 place-items-center rounded-[4px] px-0.5 text-[10px] font-bold tabular-nums"
+                          className="grid h-4 min-w-4 place-items-center rounded-badge px-0.5 text-[10px] font-bold tabular-nums"
                           style={{ background: c, color: fdrGlyph(f.fdr) }}
                         >
                           {f.fdr}
                         </span>
                       </span>
-                      <span className="text-[14px] font-bold tabular-nums">{f.xp.toFixed(1)}</span>
+                      <span className="text-[15px] font-bold tabular-nums">{f.xp.toFixed(1)}</span>
                     </div>
                   );
                 })}
@@ -230,11 +230,11 @@ export function PlayerSheet({
                       <button
                         key={o.other.element_id}
                         onClick={o.apply}
-                        className="press flex min-h-11 items-center justify-between gap-2.5 rounded-[11px] border border-[var(--line)] px-3 py-2 text-left hover:border-emerald-600"
+                        className="tile press flex min-h-11 items-center justify-between gap-2.5 px-3 py-2 text-left hover:bg-[var(--chip-strong)]"
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="text-[12px] font-semibold text-muted">{o.other.position}</span>
-                          <span className="truncate text-[14px] font-semibold">{o.other.web_name}</span>
+                          <span className="truncate text-[15px] font-semibold">{o.other.web_name}</span>
                           <span className="text-[12px] tabular-nums text-muted">{o.other.xp.toFixed(1)} xP</span>
                         </span>
                         <span
@@ -297,7 +297,7 @@ export function PlayerSheet({
                   {(() => {
                     const bs = bandStyle(detail.risk_tier);
                     return (
-                      <div className="flex items-center gap-3 rounded-[12px] border px-3 py-2.5" style={{ background: bs.bg, color: bs.fg, borderColor: bs.border }}>
+                      <div className="flex items-center gap-3 rounded-control border px-3 py-2.5" style={{ background: bs.bg, color: bs.fg, borderColor: bs.border }}>
                         <span className="text-[24px] font-bold leading-none tabular-nums">{detail.risk_tier}</span>
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className="text-[13px] font-semibold">{detail.risk_label} · {BAND_RANGE[detail.risk_tier]} owned</span>

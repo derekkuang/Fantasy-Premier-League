@@ -35,7 +35,7 @@ export function Sheet({
   onClose: () => void;
   /** Announced as the dialog's name — the player it is about, not "dialog". */
   label: string;
-  /** Panel-level overrides: the desktop width and corner treatment differ per sheet. */
+  /** Panel-level overrides: the desktop width differs per sheet. */
   className?: string;
   /** Receives `dismiss` so a close button inside the content animates out rather than
    *  unmounting the sheet from under its own exit transition. */
@@ -124,10 +124,9 @@ export function Sheet({
         style={drag.style}
         className={
           "sheet-panel scroll-thin relative flex max-h-[88vh] w-full max-w-[430px] flex-col gap-3.5 " +
-          "overflow-y-auto overscroll-contain rounded-t-[20px] border border-black/10 bg-white " +
+          "overflow-y-auto overscroll-contain rounded-t-card border border-[var(--line)] bg-[var(--surface)] " +
           "px-4 pb-6 pt-2 shadow-[0_-8px_30px_rgba(0,0,0,.25)] focus:outline-none " +
-          "lg:max-h-[84vh] lg:rounded-[20px] lg:px-5 lg:pt-5 lg:shadow-[0_20px_60px_rgba(0,0,0,.35)] " +
-          "dark:border-white/10 dark:bg-[#0a0a0a] " +
+          "lg:max-h-[84vh] lg:rounded-card lg:px-5 lg:pt-5 lg:shadow-[0_20px_60px_rgba(0,0,0,.35)] " +
           className
         }
       >
@@ -150,7 +149,7 @@ export function SheetClose({ onClick }: { onClick: () => void }) {
     <button
       onClick={onClick}
       aria-label="Close"
-      className="tap press grid h-7 w-7 flex-none place-items-center rounded-full border border-black/10 text-muted hover:text-black dark:border-white/10 dark:hover:text-white"
+      className="tap press grid h-7 w-7 flex-none place-items-center rounded-full border border-[var(--line)] text-muted hover:text-black dark:hover:text-white"
     >
       ✕
     </button>

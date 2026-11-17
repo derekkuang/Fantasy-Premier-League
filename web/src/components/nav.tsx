@@ -52,7 +52,7 @@ export function Nav() {
         <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 px-4">
           <div className="flex items-center gap-1">
             <Link href="/" className="press t-title mr-2 flex-none text-[15px] font-bold">
-              FPL<span className="text-emerald-600">Edge</span>
+              FPL<span className="text-[var(--emerald-text)]">Edge</span>
             </Link>
             {TABS.map((t) => {
               const active = t.match(path);
@@ -61,8 +61,8 @@ export function Nav() {
                   key={t.href}
                   href={t.href}
                   aria-current={active ? "page" : undefined}
-                  className={`press hidden flex-none rounded-full px-3 py-1.5 text-[14px] font-medium md:block ${
-                    active ? "bg-emerald-600 text-white" : "text-muted hover:text-[var(--fg)]"
+                  className={`press hidden flex-none rounded-control px-3 py-1.5 text-[15px] font-medium md:block ${
+                    active ? "bg-[var(--chip-strong)] text-[var(--fg)]" : "text-muted hover:text-[var(--fg)]"
                   }`}
                 >
                   {t.label}
@@ -88,7 +88,7 @@ export function Nav() {
                 href={t.href}
                 aria-current={active ? "page" : undefined}
                 className={`press flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-                  active ? "text-[var(--emerald-text)]" : "text-muted"
+                  active ? "text-[var(--fg)]" : "text-muted"
                 }`}
               >
                 {t.icon}

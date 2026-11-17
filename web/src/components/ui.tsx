@@ -7,13 +7,7 @@ import type { ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={
-        "rounded-2xl border border-black/10 bg-white/70 shadow-sm backdrop-blur " +
-        "dark:border-white/10 dark:bg-white/5 " +
-        className
-      }
-    >
+    <div className={"card " + className}>
       {children}
     </div>
   );
@@ -21,7 +15,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="t-label mb-2 px-1 text-xs text-muted">
+    <h2 className="t-label mb-2 px-1 text-[12px] text-muted">
       {children}
     </h2>
   );
@@ -31,9 +25,9 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="flex flex-col">
-      <span className="t-display text-3xl font-bold tabular-nums">{value}</span>
-      <span className="mt-1 text-xs text-muted">{label}</span>
-      {sub ? <span className="text-xs text-muted">{sub}</span> : null}
+      <span className="t-display text-[32px] font-bold tabular-nums">{value}</span>
+      <span className="mt-1 text-[12px] text-muted">{label}</span>
+      {sub ? <span className="text-[12px] text-muted">{sub}</span> : null}
     </div>
   );
 }
@@ -49,7 +43,7 @@ export function PositionBadge({ position }: { position: string }) {
   return (
     <span
       className={
-        "inline-flex w-9 justify-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold " +
+        "inline-flex w-9 justify-center rounded-badge px-1.5 py-0.5 text-[11px] font-semibold " +
         (POS_COLORS[position] ?? "bg-black/10 dark:bg-white/10")
       }
     >
@@ -91,12 +85,12 @@ export function Flag({
   onToggle?: () => void;
   children: ReactNode;
 }) {
-  const style = FLAG_STYLES[level] ?? "border-black/10 dark:border-white/10";
+  const style = FLAG_STYLES[level] ?? "border-[var(--line)]";
   const icon = <span className="select-none pt-px">{FLAG_ICONS[level] ?? "-"}</span>;
 
   if (!detail) {
     return (
-      <div className={"flex items-start gap-2 rounded-lg border px-3 py-2 text-sm " + style}>
+      <div className={"flex items-start gap-2 rounded-control border px-3 py-2 text-[15px] " + style}>
         {icon}
         <span>{children}</span>
       </div>
@@ -104,7 +98,7 @@ export function Flag({
   }
 
   return (
-    <div className={"rounded-lg border text-sm " + style}>
+    <div className={"rounded-control border text-[15px] " + style}>
       <button
         type="button"
         onClick={onToggle}

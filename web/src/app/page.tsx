@@ -45,7 +45,7 @@ export default async function Home() {
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-7 px-5 py-14">
       <div className="flex flex-col gap-3 text-center">
         <h1 className="t-display text-[34px] font-bold sm:text-[42px]">
-          Pick 15. See what they&apos;ll <span className="text-emerald-600">score.</span>
+          Pick 15. See what they&apos;ll <span className="text-[var(--emerald-text)]">score.</span>
         </h1>
         <p className="text-[15px] leading-relaxed text-muted">
           A projected score for every player, the best captain and a squad check, from a match
@@ -56,7 +56,7 @@ export default async function Home() {
       <div className="flex flex-col gap-3.5">
         <Link
           href="/squad"
-          className="press flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-[15px] font-semibold text-white hover:bg-emerald-500"
+          className="btn-primary press flex items-center justify-center gap-2 px-5 py-3.5 text-[15px]"
         >
           Build a squad <span aria-hidden>→</span>
         </Link>
@@ -68,11 +68,11 @@ export default async function Home() {
       {top && (
         <Link
           href="/players"
-          className="press flex flex-col gap-2 rounded-2xl border border-[var(--line)] p-3 hover:border-emerald-600/50"
+          className="card press flex flex-col gap-2 p-3 hover:border-[var(--muted)]"
         >
           <span className="flex items-baseline justify-between text-[12px] font-semibold text-muted">
             <span>Top projected · GW{top.gw}</span>
-            <span className="normal-case tracking-normal text-emerald-600">see all →</span>
+            <span className="normal-case tracking-normal text-[var(--emerald-text)]">see all →</span>
           </span>
           <span className="grid grid-cols-4 gap-2">
             {top.players.map((p) => {
@@ -88,7 +88,7 @@ export default async function Home() {
                     className="block"
                   />
                   <span className="max-w-full truncate text-[12px] font-semibold">{p.web_name}</span>
-                  <span className="t-title text-[15px] font-bold tabular-nums text-emerald-600">
+                  <span className="t-title text-[15px] font-bold tabular-nums text-[var(--emerald-text)]">
                     {p.xp.toFixed(1)}
                   </span>
                 </span>
@@ -104,10 +104,10 @@ export default async function Home() {
           <li key={href}>
             <Link
               href={href}
-              className="press flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-3.5 py-2.5 hover:border-emerald-600/50"
+              className="card press flex items-center justify-between gap-3 px-3.5 py-2.5 hover:border-[var(--muted)]"
             >
               <span className="flex flex-col">
-                <span className="text-[14px] font-semibold">{title}</span>
+                <span className="text-[15px] font-semibold">{title}</span>
                 <span className="text-[13px] leading-relaxed text-muted">{sub}</span>
               </span>
               <span aria-hidden className="flex-none text-muted">→</span>

@@ -58,8 +58,8 @@ const SORTS: [Sort, string][] = [
 const HORIZONS: [Horizon, string][] = [["xp", "This GW"], ["xp_next3", "Next 3"], ["xp_next8", "Next 8"]];
 
 const chip = (on: boolean) =>
-  `press flex-none rounded-full border px-3 py-1.5 text-[13px] font-semibold ${
-    on ? "border-emerald-600 bg-emerald-600 text-white" : "border-[var(--line)] text-muted hover:text-[var(--fg)]"
+  `press flex-none rounded-control border px-3 py-1.5 text-[13px] font-semibold ${
+    on ? "border-transparent bg-[var(--fg)] text-[var(--background)]" : "border-[var(--line)] text-muted hover:text-[var(--fg)]"
   }`;
 
 const eo = (p: Prediction) => Math.max(0, Math.min(p.ownership / 100, 1));
@@ -166,15 +166,15 @@ export function PlayersExplorer({ predictions, gw, initialView = "all" }: {
           onChange={(e) => patch({ q: e.target.value })}
           placeholder="Search player or club"
           aria-label="Search player or club"
-          className="order-3 min-h-10 w-full min-w-0 rounded-full border border-[var(--line)] bg-transparent px-4 text-[14px] outline-none ring-[var(--focus)] focus:ring-2 md:order-2 md:w-auto md:max-w-sm md:flex-1"
+          className="order-3 min-h-10 w-full min-w-0 rounded-control border border-[var(--line)] bg-[var(--surface)] px-4 text-[16px] outline-none ring-[var(--focus)] focus:ring-2 md:order-2 md:w-auto md:max-w-sm md:flex-1 md:text-[15px]"
         />
         <button
           onClick={() => setFiltersOpen(true)}
-          className="press order-2 ml-auto flex min-h-10 flex-none items-center gap-1.5 rounded-full border border-[var(--line)] px-4 text-[13px] font-semibold hover:border-emerald-600 md:order-3"
+          className="btn-quiet press order-2 ml-auto flex min-h-10 flex-none items-center gap-1.5 px-4 text-[13px] md:order-3"
         >
           Filters
           {custom > 0 && (
-            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-emerald-600 px-1 text-[11px] text-white">{custom}</span>
+            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--fg)] px-1 text-[11px] text-[var(--background)]">{custom}</span>
           )}
         </button>
       </div>
@@ -193,14 +193,14 @@ export function PlayersExplorer({ predictions, gw, initialView = "all" }: {
       </div>
 
       {rows.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--line)] p-4">
-          <p className="text-[14px]">No players match these filters.</p>
+        <div className="flex flex-col items-start gap-2 card p-4">
+          <p className="text-[15px]">No players match these filters.</p>
           <button onClick={() => pick("all")} className={chip(false)}>Show all players</button>
         </div>
       ) : (
         <>
           {/* phones and tablets: one number per row */}
-          <ul className="overflow-hidden rounded-2xl border border-[var(--line)] lg:hidden">
+          <ul className="overflow-hidden card lg:hidden">
             {pg.slice.map((p, i) => (
               <Row key={p.element_id} p={p} rank={pg.from + i + 1} f={f} onOpen={setOpenId} />
             ))}
@@ -235,14 +235,14 @@ function Badges({ p }: { p: Prediction }) {
   return (
     <>
       {p.set_pieces.penalties === 1 && (
-        <span title="First-choice penalty taker" className="flex-none rounded bg-[var(--emerald-deep)] px-1.5 py-px text-[11px] font-bold text-white">
+        <span title="First-choice penalty taker" className="flex-none rounded-badge bg-[var(--chip-strong)] px-1.5 py-px text-[11px] font-bold text-[var(--fg)]">
           PEN
         </span>
       )}
       {flagged && (
         <span
           title={`${a.label ?? ""}${a.news ? `: ${a.news}` : ""}`}
-          className="flex-none rounded bg-[var(--amber-bg)] px-1.5 py-px text-[11px] font-bold text-[var(--amber-fg)]"
+          className="flex-none rounded-badge bg-[var(--amber-bg)] px-1.5 py-px text-[11px] font-bold text-[var(--amber-fg)]"
         >
           {a.factor > 0 && a.chance != null ? `${a.chance}%` : (a.label ?? "out")}
         </span>
@@ -260,13 +260,13 @@ function Row({ p, rank, f, onOpen }: { p: Prediction; rank: number; f: Filters; 
       <button
         type="button"
         onClick={() => onOpen(p.element_id)}
-        className="press flex min-h-14 w-full items-center gap-2.5 border-b border-[var(--line)] px-3 py-2 text-left hover:bg-black/[.02] dark:hover:bg-white/[.03]"
+        className="press flex min-h-14 w-full items-center gap-2.5 border-b border-[var(--line)] px-3 py-2 text-left hover:bg-[var(--chip)]"
       >
         <span className="w-5 flex-none text-right font-mono text-[11px] tabular-nums text-muted">{rank}</span>
         <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={24} height={23} className="block flex-none" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[14px] font-semibold">{p.web_name}</span>
+            <span className="truncate text-[15px] font-semibold">{p.web_name}</span>
             <span className="flex-none font-mono text-[11px] text-muted">{club.shortCode}</span>
             <Badges p={p} />
           </span>
@@ -308,8 +308,8 @@ function Table({ rows, rankFrom, f, gw, onSort, onOpen }: {
   const extra = f.sort === "edge" || f.sort === "value";
   const xpHead = f.horizon === "xp" ? `xP GW${gw}` : HZ_LABEL[f.horizon];
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[var(--line)]">
-      <table className="w-full border-collapse text-[14px]">
+    <div className="overflow-x-auto card">
+      <table className="w-full border-collapse text-[15px]">
         <thead>
           <tr className="border-b border-[var(--line)]">
             <th className={`${th} w-10 text-left`}>#</th>
@@ -328,7 +328,7 @@ function Table({ rows, rankFrom, f, gw, onSort, onOpen }: {
               <tr
                 key={p.element_id}
                 onClick={() => onOpen(p.element_id)}
-                className="cursor-pointer border-b border-[var(--line)] last:border-0 hover:bg-black/[.02] dark:hover:bg-white/[.03]"
+                className="cursor-pointer border-b border-[var(--line)] last:border-0 hover:bg-[var(--chip)]"
               >
                 <td className="px-2 py-2 font-mono text-[12px] tabular-nums text-muted">{rankFrom + i + 1}</td>
                 <td className="px-2 py-2">
@@ -343,7 +343,7 @@ function Table({ rows, rankFrom, f, gw, onSort, onOpen }: {
                 <td className="px-2 py-2 text-right tabular-nums">{p.ownership.toFixed(1)}%</td>
                 <td className="px-2 py-2"><Next3Strip fixtures={p.fixtures} /></td>
                 {extra && <td className="px-2 py-2 text-right font-semibold tabular-nums">{shown(p, f).value}</td>}
-                <td className="px-2 py-2 text-right text-[16px] font-bold tabular-nums" style={{ color: "var(--emerald-text)" }}>
+                <td className="px-2 py-2 text-right text-[18px] font-bold tabular-nums" style={{ color: "var(--emerald-text)" }}>
                   {hzXp(p, f.horizon).toFixed(1)}
                 </td>
               </tr>
@@ -361,7 +361,7 @@ function FiltersSheet({ f, patch, bandCounts, matching, reset, onClose }: {
 }) {
   const label = "text-[13px] font-semibold";
   return (
-    <Sheet onClose={onClose} label="Filters" className="lg:max-w-[480px] lg:rounded-[20px]">
+    <Sheet onClose={onClose} label="Filters" className="lg:max-w-[480px]">
       {(dismiss) => (
         <>
           <div className="flex items-center justify-between gap-3">
@@ -405,24 +405,24 @@ function FiltersSheet({ f, patch, bandCounts, matching, reset, onClose }: {
           <label className="flex flex-col gap-1.5">
             <span className={label}>Minimum projected points: {f.xpFloor.toFixed(1)}</span>
             <input type="range" min={0} max={20} step={0.5} value={f.xpFloor}
-              onChange={(e) => patch({ xpFloor: Number(e.target.value) })} className="accent-emerald-600" />
+              onChange={(e) => patch({ xpFloor: Number(e.target.value) })} className="accent-[var(--accent)]" />
           </label>
 
           <label className="flex flex-col gap-1.5">
             <span className={label}>Maximum price: £{f.priceMax.toFixed(1)}m</span>
             <input type="range" min={4} max={16} step={0.5} value={f.priceMax}
-              onChange={(e) => patch({ priceMax: Number(e.target.value) })} className="accent-emerald-600" />
+              onChange={(e) => patch({ priceMax: Number(e.target.value) })} className="accent-[var(--accent)]" />
           </label>
 
           <label className="flex min-h-11 items-center justify-between gap-3">
             <span className={label}>First-choice penalty takers only</span>
             <input type="checkbox" checked={f.pensOnly} onChange={(e) => patch({ pensOnly: e.target.checked })}
-              className="h-5 w-5 accent-emerald-600" />
+              className="h-5 w-5 accent-[var(--accent)]" />
           </label>
 
           <div className="flex gap-2 pt-1">
             <button onClick={reset} className={chip(false)}>Reset</button>
-            <button onClick={dismiss} className="press flex-1 rounded-full bg-emerald-600 px-4 py-2 text-[14px] font-semibold text-white">
+            <button onClick={dismiss} className="btn-primary press flex-1 px-4 py-2 text-[15px]">
               Show {matching} players
             </button>
           </div>

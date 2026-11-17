@@ -69,7 +69,7 @@ function Card({ m }: { m: HubMatch }) {
   return (
     <li>
       <Link href={`/match-lab/${m.id}`} prefetch={false}
-        className="press flex h-full flex-col gap-2.5 rounded-2xl border border-[var(--line)] p-4 text-inherit hover:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600">
+        className="card press flex h-full flex-col gap-2.5 p-4 text-inherit hover:border-[var(--muted)]">
         <div className="flex items-center justify-between gap-2 text-[12px] text-muted">
           <span>{when ?? `Gameweek ${m.gw}`}</span>
           <span>{m.source === "market" ? "bookmakers' odds" : "our model's odds"}</span>
@@ -93,10 +93,10 @@ function Card({ m }: { m: HubMatch }) {
         {((m.gap != null && m.gap >= DISAGREE) || flagged > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {m.gap != null && m.gap >= DISAGREE && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Our model disagrees</span>
+              <span className="rounded-badge bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Our model disagrees</span>
             )}
             {flagged > 0 && (
-              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-900">
+              <span className="rounded-badge bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-900">
                 {`${flagged} injured or doubtful`}
               </span>
             )}

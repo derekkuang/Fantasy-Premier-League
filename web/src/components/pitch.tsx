@@ -52,14 +52,14 @@ export function SquadBoard({
       <div className="flex items-center justify-between px-0.5">
         <h2 className="text-[13px] font-semibold text-muted">Your XI</h2>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold tabular-nums text-white">
+          <span className="rounded-control bg-[var(--chip-strong)] px-2.5 py-1 text-[11px] font-bold tabular-nums text-[var(--fg)]">
             {formationLabel(starters)}
           </span>
           {isModified && (
             <button
               type="button"
               onClick={onReset}
-              className="press min-h-8 rounded-full border border-[var(--line)] px-3 py-1.5 text-[12px] font-semibold text-muted hover:border-emerald-600"
+              className="btn-quiet press min-h-8 px-3 py-1.5 text-[12px] text-muted"
             >
               Reset XI
             </button>
@@ -68,7 +68,7 @@ export function SquadBoard({
       </div>
 
       {lastSwap && (
-        <div className="flex items-center gap-1.5 rounded-[10px] border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[12px] text-[var(--emerald-text)]">
+        <div className="flex items-center gap-1.5 rounded-control border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[12px] text-[var(--emerald-text)]">
           <span>✓</span>
           <span>{lastSwap}</span>
         </div>
@@ -101,15 +101,15 @@ export function SquadBoard({
  *  predicted lineups both draw on it. */
 export function PitchFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-black/10 shadow-sm dark:border-white/10 bg-gradient-to-b from-teal-700 to-teal-800 dark:from-[#0b3d38] dark:to-[#072a27]">
+    <div className="relative overflow-hidden rounded-card border border-[var(--line)] bg-gradient-to-b from-teal-700 to-teal-800 dark:from-[#0b3d38] dark:to-[#072a27]">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 [background:repeating-linear-gradient(180deg,rgba(255,255,255,.055)_0_44px,transparent_44px_88px)] dark:[background:repeating-linear-gradient(180deg,rgba(255,255,255,.035)_0_44px,transparent_44px_88px)]"
       />
       <div aria-hidden className="pointer-events-none absolute left-0 right-0 top-1/2 h-px bg-white/25" />
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[76px] w-[172px] -translate-x-1/2 rounded-b-[3px] border border-t-0 border-white/25" />
-      <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-[76px] w-[172px] -translate-x-1/2 rounded-t-[3px] border border-b-0 border-white/25" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[76px] w-[172px] -translate-x-1/2 rounded-b-badge border border-t-0 border-white/25" />
+      <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-[76px] w-[172px] -translate-x-1/2 rounded-t-badge border border-b-0 border-white/25" />
       {children}
     </div>
   );
@@ -124,7 +124,7 @@ function PlayerToken({ player, pip, isCaptain, onOpen }: { player: SquadPlayer; 
       title={`${player.web_name} — tap for detail`}
       // Fluid, not 74px fixed: five midfielders at 74px are wider than a phone. Shares the row,
       // so a row of two or three gets wider shirts and fewer cut-off names.
-      className="press relative flex min-w-0 max-w-[88px] flex-1 flex-col items-center gap-1 rounded-[10px] pt-0.5 text-inherit hover:bg-white/[.09] focus-visible:ring-2 focus-visible:ring-white/60"
+      className="press relative flex min-w-0 max-w-[88px] flex-1 flex-col items-center gap-1 rounded-control pt-0.5 text-inherit hover:bg-white/[.09] focus-visible:ring-2 focus-visible:ring-white/60"
     >
       <div className="relative h-11 w-[46px]">
         <Jersey
@@ -136,7 +136,7 @@ function PlayerToken({ player, pip, isCaptain, onOpen }: { player: SquadPlayer; 
           className="block [filter:drop-shadow(0_2px_3px_rgba(0,0,0,.3))]"
         />
         <span
-          className="absolute -left-1 -top-[3px] rounded border border-black/25 px-[3px] font-mono text-[10px] font-bold"
+          className="absolute -left-1 -top-[3px] rounded-badge border border-black/25 px-[3px] font-mono text-[10px] font-bold"
           style={{ background: club.primary, color: club.text }}
         >
           {club.shortCode}
@@ -144,7 +144,7 @@ function PlayerToken({ player, pip, isCaptain, onOpen }: { player: SquadPlayer; 
         {isCaptain && (
           <span
             title="Captain"
-            className="absolute -right-1 -top-[3px] grid h-4 w-4 place-items-center rounded-full border-[1.5px] border-white/85 bg-emerald-600 text-[9px] font-bold text-white"
+            className="absolute -right-1 -top-[3px] grid h-4 w-4 place-items-center rounded-full border-[1.5px] border-white/85 bg-[#059669] text-[10px] font-bold text-white"
           >
             C
           </span>
@@ -153,7 +153,7 @@ function PlayerToken({ player, pip, isCaptain, onOpen }: { player: SquadPlayer; 
       <span className="max-w-full truncate rounded-full bg-black/60 px-[7px] py-0.5 text-[12px] font-semibold text-white">
         {player.web_name}
       </span>
-      <span className="rounded bg-emerald-50 px-[5px] text-[12px] font-bold tabular-nums text-emerald-800">
+      <span className="rounded-badge bg-emerald-50 px-[5px] text-[12px] font-bold tabular-nums text-emerald-800">
         {player.xp.toFixed(1)}
       </span>
       {pip && <FixturePip pip={pip} />}
@@ -166,7 +166,7 @@ function FixturePip({ pip }: { pip: Pip }) {
     <div className="flex items-center gap-[3px] pb-0.5 leading-none">
       <span className="font-mono text-[11px] font-semibold text-white/85">{pip.opp}</span>
       <span
-        className="grid h-[14px] min-w-[14px] place-items-center rounded-[3.5px] text-[10px] font-bold leading-none tabular-nums"
+        className="grid h-[14px] min-w-[14px] place-items-center rounded-badge text-[10px] font-bold leading-none tabular-nums"
         style={{ background: fdrColour(pip.fdr), color: fdrGlyph(pip.fdr) }}
       >
         {pip.fdr}
@@ -182,7 +182,7 @@ function BenchStrip({ bench, fixtures, onOpen }: { bench: SquadPlayer[]; fixture
     (a, b) => POS_ORDER.indexOf(a.position) - POS_ORDER.indexOf(b.position) || b.xp - a.xp,
   );
   return (
-    <div className="rounded-2xl border border-[var(--line)] p-3">
+    <div className="card p-3">
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-[13px] font-semibold text-muted">Bench</span>
         <span className="text-[12px] tabular-nums text-muted">
@@ -198,7 +198,7 @@ function BenchStrip({ bench, fixtures, onOpen }: { bench: SquadPlayer[]; fixture
               type="button"
               key={p.element_id}
               onClick={() => onOpen(p.element_id)}
-              className="press flex min-h-11 min-w-0 flex-col items-center gap-0.5 rounded-[10px] border border-[var(--line)] px-0.5 py-1.5 text-inherit hover:border-emerald-500"
+              className="tile press flex min-h-11 min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 text-inherit hover:bg-[var(--chip-strong)]"
             >
               <div className="flex items-center gap-[3px]">
                 <span className="text-[11px] tabular-nums text-muted">{i + 1}</span>
@@ -213,7 +213,7 @@ function BenchStrip({ bench, fixtures, onOpen }: { bench: SquadPlayer[]; fixture
                 <div className="flex items-center gap-[3px]">
                   <span className="font-mono text-[11px] text-muted">{pip.opp}</span>
                   <span
-                    className="grid h-[14px] min-w-[14px] place-items-center rounded-[3.5px] text-[10px] font-bold leading-none tabular-nums"
+                    className="grid h-[14px] min-w-[14px] place-items-center rounded-badge text-[10px] font-bold leading-none tabular-nums"
                     style={{ background: fdrColour(pip.fdr), color: fdrGlyph(pip.fdr) }}
                   >
                     {pip.fdr}

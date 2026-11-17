@@ -26,7 +26,7 @@ export function Explained({ head, label, children, className = "" }: {
           aria-controls={id}
           onClick={() => setOpen((o) => !o)}
           className={`press tap grid h-5 w-5 flex-none place-items-center rounded-full border text-[11px] font-semibold ${
-            open ? "border-emerald-600 text-[var(--emerald-text)]" : "border-[var(--line)] text-muted"
+            open ? "border-[var(--muted)] text-[var(--fg)]" : "border-[var(--line)] text-muted"
           }`}
         >
           i

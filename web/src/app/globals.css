@@ -10,7 +10,14 @@
    emerald-600 is 3.77:1 and therefore only legal as LARGE text, which is why small emerald
    text uses --emerald-text and emerald badges use --emerald-deep under white. */
 :root {
-  --background: #ffffff;
+  --background: #f5f6f7;
+  --surface: #ffffff;
+  --surface-2: #eceef0;
+  --accent: #047857;                    /* 5.5:1 under white */
+  --accent-fg: #ffffff;
+  --accent-hover: #065f46;
+  --rose-bg: rgba(225, 29, 72, .10);
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, .05);
   --foreground: #171717;
   --fg: #171717;
   --chip: rgba(0, 0, 0, .05);
@@ -32,6 +39,13 @@
 
 :root[data-theme="dark"] {
   --background: #0a0a0a;
+  --surface: #131415;
+  --surface-2: #1c1d1f;
+  --accent: #10b981;                    /* dark text on it: 6.6:1. White on it fails. */
+  --accent-fg: #04231a;
+  --accent-hover: #34d399;
+  --rose-bg: rgba(225, 29, 72, .16);
+  --card-shadow: none;
   --foreground: #ededed;
   --fg: #ededed;
   --chip: rgba(255, 255, 255, .10);
@@ -56,6 +70,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --background: #0a0a0a;
+    --surface: #131415;
+    --surface-2: #1c1d1f;
+    --accent: #10b981;                    /* dark text on it: 6.6:1. White on it fails. */
+    --accent-fg: #04231a;
+    --accent-hover: #34d399;
+    --rose-bg: rgba(225, 29, 72, .16);
+    --card-shadow: none;
     --foreground: #ededed;
     --fg: #ededed;
     --chip: rgba(255, 255, 255, .10);
@@ -80,6 +101,12 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  --radius-card: 14px;
+  --radius-control: 8px;
+  --radius-badge: 4px;
 }
 
 body {
@@ -111,6 +138,42 @@ body {
    variant written beside it. */
 @utility text-muted {
   color: var(--muted);
+}
+
+/* A free-standing container: one tone above the page, so it separates by tone and the border
+   only has to be a hairline. */
+@utility card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+}
+
+/* A box inside a card or a sheet. No border: an outline inside an outline is what made the old
+   pages read as a wireframe. */
+@utility tile {
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+
+/* The one main action in a view. */
+@utility btn-primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: 8px;
+  font-weight: 600;
+  &:hover { background: var(--accent-hover); }
+  &:disabled { opacity: .4; cursor: not-allowed; }
+}
+
+/* Every other bordered button. */
+@utility btn-quiet {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 600;
+  &:hover { border-color: var(--muted); }
 }
 
 /* The page keeps its scrollbar's space when a sheet locks scrolling, so nothing shifts
@@ -177,16 +240,16 @@ html { scrollbar-gutter: stable; }
    a short fade reads as one surface floating above another.
    ========================================================================= */
 .chrome {
-  background: color-mix(in srgb, var(--background) 72%, transparent);
+  background: color-mix(in srgb, var(--background) 92%, transparent);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 /* A second bar stacked under the nav is a different job and needs a different weight.
-   72% over open page is a material; 72% over a dense ranked table is a legibility
-   problem — rows read THROUGH the controls and the bar looks like it is overlapping
-   the list rather than floating above it. Heavier tint, stronger blur: bigger and
-   lower surfaces read as thicker, and two light translucent layers must never stack. */
+   It sits over a dense ranked table, where rows reading THROUGH the controls is a
+   legibility problem and the bar looks like it is overlapping the list rather than
+   floating above it. Heavier tint, stronger blur: bigger and lower surfaces read as
+   thicker, and two light translucent layers must never stack. */
 .chrome-strong {
   background: color-mix(in srgb, var(--background) 94%, transparent);
   backdrop-filter: blur(28px) saturate(180%);

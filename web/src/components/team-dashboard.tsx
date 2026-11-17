@@ -109,7 +109,7 @@ export function TeamDashboard({
             ← Another team
           </Link>
         )}
-        <h1 className="t-title text-[22px] font-bold">
+        <h1 className="t-title text-[24px] md:text-[28px] font-bold">
           {manual ? `Your squad · GW${data.gw}` : `Team ${data.entry_id} · GW${data.gw}`}
         </h1>
       </header>
@@ -196,7 +196,7 @@ function TransferCard({ move, freeTransfers }: { move: TransferMove | null; free
       </Explained>
       <Card className="px-4 py-3">
         {move && move.net_gain > 0 ? (
-          <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[14px]">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[15px]">
             <span>
               <span className="text-muted">Out</span> <strong>{move.out.web_name}</strong>{" "}
               <span className="text-muted">→ in</span> <strong>{move.in.web_name}</strong>
@@ -206,7 +206,7 @@ function TransferCard({ move, freeTransfers }: { move: TransferMove | null; free
             </span>
           </p>
         ) : (
-          <p className="text-[14px] text-muted">No transfer beats holding this week.</p>
+          <p className="text-[15px] text-muted">No transfer beats holding this week.</p>
         )}
       </Card>
     </section>

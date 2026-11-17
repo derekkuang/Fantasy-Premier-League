@@ -16,12 +16,12 @@ export function PageShell({ title, subtitle, narrow = false, back, children }: {
     <main className={`mx-auto flex w-full min-w-0 flex-1 flex-col gap-4 px-4 py-6 ${narrow ? "max-w-3xl" : "max-w-5xl"}`}>
       <div className="flex flex-col gap-1">
         {back && (
-          <Link href={back.href} className="press -ml-1 mb-1 self-start rounded-full px-1 py-0.5 text-[13px] font-semibold text-muted hover:text-[var(--emerald-text)]">
+          <Link href={back.href} className="press -ml-1 mb-1 self-start rounded-control px-1 py-0.5 text-[13px] font-semibold text-muted hover:text-[var(--emerald-text)]">
             {`← ${back.label}`}
           </Link>
         )}
-        <h1 className="t-title text-[22px] font-bold">{title}</h1>
-        {subtitle && <p className="text-[14px] text-muted">{subtitle}</p>}
+        <h1 className="t-title text-[24px] md:text-[28px] font-bold">{title}</h1>
+        {subtitle && <p className="text-[15px] text-muted">{subtitle}</p>}
       </div>
       {children}
     </main>
@@ -31,7 +31,7 @@ export function PageShell({ title, subtitle, narrow = false, back, children }: {
 export function PageError({ message }: { message: string }) {
   return (
     <PageShell title="Couldn't load this yet">
-      <p className="text-[14px] text-muted">{message}</p>
+      <p className="text-[15px] text-muted">{message}</p>
     </PageShell>
   );
 }

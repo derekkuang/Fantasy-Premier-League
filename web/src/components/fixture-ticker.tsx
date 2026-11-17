@@ -47,7 +47,7 @@ function FdrLegend({ hasMarket, lens }: { hasMarket: boolean; lens: TickerLens }
           {[1, 2, 3, 4, 5].map((n) => (
             <span
               key={n}
-              className="grid h-5 w-5 place-items-center rounded-[5px] text-[11px] font-bold tabular-nums"
+              className="grid h-5 w-5 place-items-center rounded-badge text-[11px] font-bold tabular-nums"
               style={{ background: fdrColour(n), color: fdrGlyph(n) }}
             >
               {overall ? n : ""}
@@ -124,7 +124,7 @@ function FixtureCell({
       <td className={cls}>
         <span
           title={`GW${gw} — blank gameweek for ${teamName}`}
-          className="flex h-11 items-center justify-center rounded-lg border border-dashed border-[var(--line)] text-[13px] text-muted"
+          className="flex h-11 items-center justify-center rounded-control border border-dashed border-[var(--line)] text-[13px] text-muted"
         >
           —
         </span>
@@ -138,7 +138,7 @@ function FixtureCell({
       <td className={cls}>
         <span
           title={`GW${gw} isn't projected yet (the projections run ${horizon} gameweeks ahead)`}
-          className="flex h-11 items-center justify-center rounded-lg border border-dashed border-[var(--line)] text-[11px] text-muted"
+          className="flex h-11 items-center justify-center rounded-control border border-dashed border-[var(--line)] text-[11px] text-muted"
         >
           later
         </span>
@@ -164,11 +164,11 @@ function FixtureCell({
               <SplitCell fixture={f} odds={o} lens={lens} />
             </>
           );
-          const tile = "flex flex-col overflow-hidden rounded-lg border border-[var(--line)]";
+          const tile = "flex flex-col overflow-hidden rounded-control border border-[var(--line)]";
           // Not prefetched: a hundred visible cells would each fetch a match page.
           return o ? (
             <Link key={`${f.opp}-${f.home}`} href={`/match-lab/${o.id}`} prefetch={false} title={title}
-              className={`${tile} press hover:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600`}>
+              className={`${tile} press hover:border-[var(--muted)]`}>
               {body}
             </Link>
           ) : (
@@ -208,11 +208,11 @@ function TeamRow({
       {/* sticky team column — an opaque background is mandatory or the scrolled columns
           bleed through underneath it */}
       <td
-        className={`sticky left-0 z-10 ${TEAM_W} border-r border-t border-[var(--line)] bg-[var(--background)] p-0`}
+        className={`sticky left-0 z-10 ${TEAM_W} border-r border-t border-[var(--line)] bg-[var(--surface)] p-0`}
       >
         <span
           title={teamName}
-          className="flex items-center gap-1.5 border-l-[3px] py-1.5 pr-1.5 group-hover:bg-black/[.02] dark:group-hover:bg-white/[.03]"
+          className="flex items-center gap-1.5 border-l-[3px] py-1.5 pr-1.5 group-hover:bg-[var(--chip)]"
           style={{ borderLeftColor: club.primary }}
         >
           <Jersey
@@ -271,20 +271,20 @@ function TickerGrid({
     // nearest scrolling ancestor, and overflow-x already makes this div one (CSS computes
     // overflow-y to auto too). Leave the height unbounded and the header has zero scroll
     // range inside the box — it scrolls away with the page instead of pinning.
-    <div className="scroll-thin max-h-[calc(100vh-240px)] min-h-[300px] max-w-full overflow-auto overscroll-contain rounded-2xl border border-[var(--line)] lg:max-h-[calc(100vh-190px)]">
+    <div className="scroll-thin max-h-[calc(100vh-240px)] min-h-[300px] max-w-full overflow-auto overscroll-contain card lg:max-h-[calc(100vh-190px)]">
       <table className="w-max min-w-full border-separate border-spacing-0">
         <thead>
           <tr>
             {/* corner: sticky on BOTH axes, so it outranks the other two */}
             <th
-              className={`sticky left-0 top-0 z-30 ${TEAM_W} border-b border-r border-[var(--line)] bg-[var(--background)] px-2 py-[7px] text-left text-[12px] font-semibold text-muted`}
+              className={`sticky left-0 top-0 z-30 ${TEAM_W} border-b border-r border-[var(--line)] bg-[var(--surface)] px-2 py-[7px] text-left text-[12px] font-semibold text-muted`}
             >
               Team
             </th>
             {gws.map((g) => (
               <th
                 key={g}
-                className={`sticky top-0 z-20 ${cellW} border-b border-[var(--line)] bg-[var(--background)] px-1 py-[7px] text-center text-[12px] font-semibold text-muted`}
+                className={`sticky top-0 z-20 ${cellW} border-b border-[var(--line)] bg-[var(--surface)] px-1 py-[7px] text-center text-[12px] font-semibold text-muted`}
               >
                 GW{g}
               </th>

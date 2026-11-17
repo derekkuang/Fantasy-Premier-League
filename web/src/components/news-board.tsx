@@ -56,7 +56,7 @@ function StatusChip({ p }: { p: FlaggedPlayer }) {
     : [`${p.chance ?? "?"}%`, "bg-[var(--amber-bg)] text-[var(--amber-fg)]"];
   return (
     <span title={p.status === "d" ? `${p.chance}% chance of playing, per FPL` : undefined}
-      className={`flex-none rounded-full px-2.5 py-0.5 text-[12px] font-semibold tabular-nums ${tone}`}>
+      className={`flex-none rounded-control px-2.5 py-0.5 text-[12px] font-semibold tabular-nums ${tone}`}>
       {text}
     </span>
   );
@@ -81,7 +81,7 @@ function FlaggedRow({ p, stories, now }: { p: FlaggedPlayer; stories: Story[]; n
       <div className="flex items-center gap-2.5">
         <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={22} height={21} className="block flex-none" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[14px] font-semibold">{p.name}</span>
+          <span className="truncate text-[15px] font-semibold">{p.name}</span>
           <span className="text-[12px] tabular-nums text-muted">
             {club.shortCode} · {p.position} · {p.ownership.toFixed(1)}% owned
           </span>
@@ -105,7 +105,7 @@ function FlaggedRow({ p, stories, now }: { p: FlaggedPlayer; stories: Story[]; n
 function PlayerChip({ m }: { m: NewsMention }) {
   const flagged = m.fpl_status && m.fpl_status !== "a";
   return (
-    <span className={`rounded-md px-2 py-0.5 text-[12px] ${flagged ? "bg-[var(--amber-bg)] text-[var(--amber-fg)]" : "bg-[var(--chip)]"}`}>
+    <span className={`rounded-control px-2 py-0.5 text-[12px] ${flagged ? "bg-[var(--amber-bg)] text-[var(--amber-fg)]" : "bg-[var(--chip)]"}`}>
       {m.name}
       {flagged && m.fpl_news ? ` · FPL: ${m.fpl_news}` : ""}
     </span>
@@ -117,12 +117,12 @@ function StoryRow({ s, now }: { s: Story; now: number }) {
     <li className="flex flex-col gap-1.5 border-t border-[var(--line)] py-3 first:border-t-0">
       <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
         {(s.labels ?? []).map((l) => (
-          <span key={l} className={`rounded-full px-2 py-0.5 font-semibold ${LABEL_TONE[l] ?? "bg-[var(--chip)] text-[var(--fg)]"}`}>{l}</span>
+          <span key={l} className={`rounded-control px-2 py-0.5 font-semibold ${LABEL_TONE[l] ?? "bg-[var(--chip)] text-[var(--fg)]"}`}>{l}</span>
         ))}
         <span>{s.club}</span>
         {s.published && <span>{`· ${ago(s.published, now)}`}</span>}
       </div>
-      <span className="text-[14px] font-semibold leading-snug"><StoryLink s={s} /></span>
+      <span className="text-[15px] font-semibold leading-snug"><StoryLink s={s} /></span>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[12px] text-muted">{sourcesOf(s)}</span>
         {(s.players ?? []).map((m) => <PlayerChip key={m.element_id} m={m} />)}
@@ -163,19 +163,19 @@ export function NewsBoard({ flagged, stories, generatedAt, windowDays }: {
 
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="t-title text-[17px] font-semibold">Injuries and suspensions</h2>
+          <h2 className="t-title text-[18px] font-semibold">Injuries and suspensions</h2>
           <span className="text-[13px] tabular-nums text-muted">{flaggedShown.length} flagged by FPL</span>
         </div>
         {flaggedShown.length === 0 ? (
-          <p className="text-[14px] text-muted">{onlyMine ? "None of your players is flagged." : "FPL hasn't flagged anyone."}</p>
+          <p className="text-[15px] text-muted">{onlyMine ? "None of your players is flagged." : "FPL hasn't flagged anyone."}</p>
         ) : (
           <>
-            <ul className="flex flex-col rounded-2xl border border-[var(--line)] px-4">
+            <ul className="flex flex-col card px-4">
               {visible.map((p) => <FlaggedRow key={p.element_id} p={p} stories={storiesFor.get(p.element_id) ?? []} now={now} />)}
             </ul>
             {visible.length < flaggedShown.length && (
               <button type="button" onClick={() => setShowAll(true)}
-                className="press self-center rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-semibold hover:border-emerald-600">
+                className="btn-quiet press self-center px-4 py-2 text-[13px]">
                 {`Show all ${flaggedShown.length}`}
               </button>
             )}
@@ -185,21 +185,21 @@ export function NewsBoard({ flagged, stories, generatedAt, windowDays }: {
 
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="t-title text-[17px] font-semibold">Latest team news</h2>
+          <h2 className="t-title text-[18px] font-semibold">Latest team news</h2>
           <span className="text-[13px] tabular-nums text-muted">{`last ${windowDays} days`}</span>
         </div>
         {storiesShown.length === 0 ? (
-          <p className="text-[14px] text-muted">{onlyMine ? "Nothing about your players this week." : "No team news this week yet."}</p>
+          <p className="text-[15px] text-muted">{onlyMine ? "Nothing about your players this week." : "No team news this week yet."}</p>
         ) : (
           <>
-            <ul className="flex flex-col rounded-2xl border border-[var(--line)] px-4">
+            <ul className="flex flex-col card px-4">
               {(allStories || onlyMine ? storiesShown : storiesShown.slice(0, FIRST_STORIES)).map((s, i) => (
                 <StoryRow key={`${s.club}-${i}`} s={s} now={now} />
               ))}
             </ul>
             {!allStories && !onlyMine && storiesShown.length > FIRST_STORIES && (
               <button type="button" onClick={() => setAllStories(true)}
-                className="press self-center rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-semibold hover:border-emerald-600">
+                className="btn-quiet press self-center px-4 py-2 text-[13px]">
                 {`Show all ${storiesShown.length}`}
               </button>
             )}

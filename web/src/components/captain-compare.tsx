@@ -42,18 +42,18 @@ export function CaptainCompare({
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-[13px] font-semibold text-muted">Captain</h2>
-      <div className="flex flex-col rounded-2xl border border-[var(--line)] px-4 pt-3">
+      <div className="flex flex-col card px-4 pt-3">
         {pick && club && (
           <div className="flex items-center justify-between gap-3 pb-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className="relative flex-none">
                 <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={30} height={28} className="block" />
-                <span className="absolute -right-1.5 -top-1 grid h-[15px] w-[15px] place-items-center rounded-full border-[1.5px] border-[var(--background)] bg-emerald-600 text-[9px] font-bold leading-none text-white">
+                <span className="absolute -right-1.5 -top-1 grid h-[15px] w-[15px] place-items-center rounded-full border-[1.5px] border-[var(--surface)] bg-[var(--accent)] text-[10px] font-bold leading-none text-[var(--accent-fg)]">
                   C
                 </span>
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="t-title truncate text-[16px] font-semibold">{pick.web_name}</span>
+                <span className="t-title truncate text-[18px] font-semibold">{pick.web_name}</span>
                 <span className="text-[12px] text-muted">{pick.team} · {pick.ownership.toFixed(0)}% owned</span>
               </span>
             </div>

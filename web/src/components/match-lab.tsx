@@ -57,8 +57,8 @@ function ResultBar({ m }: { m: Match }) {
 
 function Tile({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[12px] border border-[var(--line)] px-3 py-2.5">
-      <span className="t-title text-[20px] font-bold leading-none tabular-nums">{value}</span>
+    <div className="tile flex flex-col gap-1 px-3 py-2.5">
+      <span className="t-title text-[18px] font-bold leading-none tabular-nums">{value}</span>
       <span className="text-[12px] text-muted">{label}</span>
     </div>
   );
@@ -112,7 +112,7 @@ function SecondOpinion({ m }: { m: Match }) {
           "lower is better), so this page leads with them and our model is a second opinion. Our model " +
           "rates teams from results and expected goals alone. This isn't betting advice."}
       </Explained>
-      <div className="grid grid-cols-[1fr_auto_auto] rounded-2xl border border-[var(--line)] px-4 py-1.5 text-[14px] tabular-nums lg:max-w-[560px]">
+      <div className="grid grid-cols-[1fr_auto_auto] card px-4 py-1.5 text-[15px] tabular-nums lg:max-w-[560px]">
         <span className="py-1.5 text-[12px] text-muted" />
         <span className="py-1.5 pl-4 text-right text-[12px] text-muted">Bookmakers</span>
         <span className="py-1.5 pl-4 text-right text-[12px] text-muted">Our model</span>
@@ -150,11 +150,11 @@ function LineupToken({ p, team, onOpen }: { p: LineupPlayer; team: string | null
   const tag = tagFor(p);
   return (
     <button type="button" onClick={onOpen} title={`${p.web_name}${tag ? ` · ${tag.title}` : ""} · tap for detail`}
-      className="press flex min-w-0 max-w-[84px] flex-1 flex-col items-center gap-1 rounded-[10px] pt-0.5 text-inherit hover:bg-white/[.09] focus-visible:ring-2 focus-visible:ring-white/60">
+      className="press flex min-w-0 max-w-[84px] flex-1 flex-col items-center gap-1 rounded-control pt-0.5 text-inherit hover:bg-white/[.09] focus-visible:ring-2 focus-visible:ring-white/60">
       <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={38} height={36}
         className="block [filter:drop-shadow(0_2px_3px_rgba(0,0,0,.3))]" />
       <span className="max-w-full truncate rounded-full bg-black/60 px-[7px] py-0.5 text-[12px] font-semibold text-white">{p.web_name}</span>
-      {tag && <span className={`rounded px-[5px] text-[11px] font-bold ${tag.cls}`}>{tag.text}</span>}
+      {tag && <span className={`rounded-badge px-[5px] text-[11px] font-bold ${tag.cls}`}>{tag.text}</span>}
     </button>
   );
 }
@@ -162,7 +162,7 @@ function LineupToken({ p, team, onOpen }: { p: LineupPlayer; team: string | null
 function LineupCard({ team, lineup, onOpen }: { team: string | null; lineup: ProjectedLineup | null | undefined; onOpen: (id: number) => void }) {
   const club = getClub(team);
   if (!lineup) {
-    return <p className="rounded-2xl border border-[var(--line)] p-4 text-[14px] text-muted">{`No predicted lineup for ${team ?? "this side"} yet.`}</p>;
+    return <p className="card p-4 text-[15px] text-muted">{`No predicted lineup for ${team ?? "this side"} yet.`}</p>;
   }
   const rows = POS_ORDER.map((pos) => lineup.xi.filter((p) => p.position === pos)).filter((r) => r.length);
   return (
@@ -170,10 +170,10 @@ function LineupCard({ team, lineup, onOpen }: { team: string | null; lineup: Pro
       <div className="flex items-center justify-between gap-2 px-0.5">
         <span className="flex min-w-0 items-center gap-2">
           <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={20} height={19} className="block flex-none" />
-          <span className="truncate text-[14px] font-semibold">{team}</span>
+          <span className="truncate text-[15px] font-semibold">{team}</span>
         </span>
         <span title={lineup.basis === "recent" ? "The shape this club has started with most in its last five matches" : "The legal shape with the most expected minutes"}
-          className="flex-none rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold tabular-nums text-white">
+          className="flex-none rounded-control bg-[var(--chip-strong)] px-2.5 py-1 text-[11px] font-bold tabular-nums text-[var(--fg)]">
           {lineup.formation}
         </span>
       </div>
@@ -191,7 +191,7 @@ function LineupCard({ team, lineup, onOpen }: { team: string | null; lineup: Pro
           <span className="text-muted">Next in line</span>
           {lineup.bench.map((p) => (
             <button key={p.element_id} type="button" onClick={() => onOpen(p.element_id)}
-              className="press rounded-full border border-[var(--line)] px-2.5 py-0.5 text-[12px] font-semibold hover:border-emerald-600">
+              className="press rounded-control border border-[var(--line)] px-2.5 py-0.5 text-[12px] font-semibold hover:border-[var(--muted)]">
               {p.web_name}
             </button>
           ))}
@@ -241,7 +241,7 @@ function Picks({ assets, onOpen }: { assets: Prediction[]; onOpen: (id: number) 
         <h3 className="text-[15px] font-semibold">Best FPL picks from this match</h3>
         <span className="text-[13px] text-muted">expected points</span>
       </div>
-      <ul className="flex flex-col rounded-2xl border border-[var(--line)] px-4">
+      <ul className="flex flex-col card px-4">
         {top.map((p) => {
           const club = getClub(p.team);
           return (
@@ -250,12 +250,12 @@ function Picks({ assets, onOpen }: { assets: Prediction[]; onOpen: (id: number) 
                 className="press flex w-full items-center gap-2.5 py-2.5 text-left text-inherit">
                 <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={22} height={21} className="block flex-none" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[14px] font-semibold">{p.web_name}</span>
+                  <span className="truncate text-[15px] font-semibold">{p.web_name}</span>
                   <span className="text-[12px] tabular-nums text-muted">
                     {`${club.shortCode} · ${p.position} · £${p.price.toFixed(1)}m · ${p.ownership.toFixed(1)}% owned`}
                   </span>
                 </span>
-                <span className="t-title flex-none text-[17px] font-bold tabular-nums" style={{ color: "var(--emerald-text)" }}>
+                <span className="t-title flex-none text-[18px] font-bold tabular-nums" style={{ color: "var(--emerald-text)" }}>
                   {p.xp.toFixed(1)}
                 </span>
               </button>
@@ -281,10 +281,10 @@ function SetPieceCard({ team, assets, xi, onOpen }: {
   const club = getClub(team);
   const mine = assets.filter((p) => p.team === team);
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-[var(--line)] px-4 py-3">
+    <div className="flex min-w-0 flex-col gap-2 card px-4 py-3">
       <span className="flex min-w-0 items-center gap-2">
         <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={20} height={19} className="block flex-none" />
-        <span className="truncate text-[14px] font-semibold">{team}</span>
+        <span className="truncate text-[15px] font-semibold">{team}</span>
       </span>
       {DUTIES.map(([duty, label]) => {
         const takers = mine
@@ -308,10 +308,10 @@ function SetPieceCard({ team, assets, xi, onOpen }: {
                   return (
                     <button key={p.element_id} type="button" onClick={() => onOpen(p.element_id)}
                       title={`${p.web_name}: number ${p.set_pieces[duty]} on FPL's list${note}`}
-                      className={`press rounded-full border px-2.5 py-0.5 text-[12px] font-semibold ${
-                        on ? "border-emerald-600 bg-emerald-600 text-white"
+                      className={`press rounded-control border px-2.5 py-0.5 text-[12px] font-semibold ${
+                        on ? "border-transparent bg-[var(--chip-strong)] text-[var(--fg)]"
                           : out(p) ? "border-[var(--line)] text-muted line-through"
-                            : !playing(p) ? "border-[var(--line)] text-muted" : "border-[var(--line)] hover:border-emerald-600"}`}>
+                            : !playing(p) ? "border-[var(--line)] text-muted" : "border-[var(--line)] hover:border-[var(--muted)]"}`}>
                       {`${p.set_pieces[duty]}. ${p.web_name}`}
                     </button>
                   );
@@ -357,12 +357,12 @@ function Scorelines({ m }: { m: Match }) {
         <h3 className="text-[15px] font-semibold">Likeliest scores</h3>
         <span className="text-[13px] text-muted">{`${h} – ${a}`}</span>
       </div>
-      <ul className="flex flex-col gap-1.5 rounded-2xl border border-[var(--line)] px-4 py-3 lg:max-w-[560px]">
+      <ul className="flex flex-col gap-1.5 card px-4 py-3 lg:max-w-[560px]">
         {rows.map((r) => (
           <li key={`${r.home}-${r.away}`} className="grid grid-cols-[48px_1fr_44px] items-center gap-2 text-[13px] tabular-nums">
             <span className="font-semibold">{`${r.home}–${r.away}`}</span>
             <span className="h-2 overflow-hidden rounded-full bg-[var(--chip)]">
-              <span className="block h-full rounded-full bg-emerald-600" style={{ width: `${(r.p / max) * 100}%` }} />
+              <span className="block h-full rounded-full bg-[var(--muted)]" style={{ width: `${(r.p / max) * 100}%` }} />
             </span>
             <span className="text-right text-muted">{pct(r.p)}</span>
           </li>
@@ -396,14 +396,14 @@ function TheRead({ m }: { m: Match }) {
   const b = m.brief;
   if (!b || b.generated_by === "template" || !b.angles?.length) return null;
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-[var(--line)] px-4 py-3">
+    <div className="flex flex-col gap-2 card px-4 py-3">
       <h3 className="text-[15px] font-semibold">{b.headline}</h3>
       {b.angles.map((x, i) => (
         <div key={i} className="flex flex-col gap-1.5">
-          <p className="text-[14px] leading-relaxed">{x.text}</p>
+          <p className="text-[15px] leading-relaxed">{x.text}</p>
           <span className="flex flex-wrap gap-1">
             {x.evidence.map((k) => factChip(k, b.fact_pack?.[k], m)).filter(Boolean).map((t) => (
-              <span key={t} className="rounded-full bg-[var(--chip)] px-2 py-0.5 text-[11px] tabular-nums text-muted">{t}</span>
+              <span key={t} className="rounded-badge bg-[var(--chip)] px-2 py-0.5 text-[11px] tabular-nums text-muted">{t}</span>
             ))}
           </span>
         </div>
@@ -414,7 +414,7 @@ function TheRead({ m }: { m: Match }) {
 }
 
 // --- form ------------------------------------------------------------------------------ //
-const RESULT_TONE = { W: "bg-emerald-600 text-white", D: "bg-[var(--chip)] text-[var(--fg)]", L: "bg-rose-600 text-white" } as const;
+const RESULT_TONE = { W: "bg-[var(--emerald-deep)] text-white", D: "bg-[var(--chip)] text-[var(--fg)]", L: "bg-rose-600 text-white" } as const;
 
 function FormRow({ team, games }: { team: string | null; games: FormResult[] }) {
   const club = getClub(team);
@@ -424,7 +424,7 @@ function FormRow({ team, games }: { team: string | null; games: FormResult[] }) 
     <div className="flex flex-col gap-1.5">
       <span className="flex min-w-0 items-center gap-2">
         <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={18} height={17} className="block flex-none" />
-        <span className="truncate text-[14px] font-semibold">{team}</span>
+        <span className="truncate text-[15px] font-semibold">{team}</span>
       </span>
       {games.length === 0 ? (
         <span className="text-[13px] text-muted">No results yet this season.</span>
@@ -433,7 +433,7 @@ function FormRow({ team, games }: { team: string | null; games: FormResult[] }) 
           <span className="flex gap-1">
             {[...games].reverse().map((g) => (
               <span key={`${g.gw}-${g.opp_id}`} title={`GW${g.gw} ${g.home ? "v" : "at"} ${g.opp ?? "?"}: ${g.gf}–${g.ga}`}
-                className={`grid h-7 w-7 place-items-center rounded-md text-[12px] font-bold ${RESULT_TONE[g.result]}`}>
+                className={`grid h-7 w-7 place-items-center rounded-control text-[12px] font-bold ${RESULT_TONE[g.result]}`}>
                 {g.result}
               </span>
             ))}
@@ -452,7 +452,7 @@ function Form({ m }: { m: Match }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-[15px] font-semibold">Form</h3>
-      <div className="grid gap-3 rounded-2xl border border-[var(--line)] px-4 py-3 sm:grid-cols-2">
+      <div className="grid gap-3 card px-4 py-3 sm:grid-cols-2">
         <FormRow team={m.home} games={m.form.home} />
         <FormRow team={m.away} games={m.form.away} />
       </div>
@@ -474,10 +474,10 @@ function ClubNews({ team, assets, news, onOpen }: {
   const flagged = assets.filter((p) => p.team === team && isFlagged(p)).sort((a, b) => b.ownership - a.ownership);
   const stories = (team && news?.clubs?.[team]) || [];
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-[var(--line)] px-4 py-3">
+    <div className="flex min-w-0 flex-col gap-2 card px-4 py-3">
       <span className="flex min-w-0 items-center gap-2">
         <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={20} height={19} className="block flex-none" />
-        <span className="truncate text-[14px] font-semibold">{team}</span>
+        <span className="truncate text-[15px] font-semibold">{team}</span>
       </span>
       <div className="flex flex-col gap-1.5 border-t border-[var(--line)] pt-2">
         <span className="text-[12px] text-muted">Injured, suspended or doubtful, per FPL</span>
@@ -489,7 +489,7 @@ function ClubNews({ team, assets, news, onOpen }: {
           return (
             <button key={p.element_id} type="button" onClick={() => onOpen(p.element_id)}
               className="press flex items-start gap-2 text-left text-inherit">
-              <span className={`mt-0.5 flex-none rounded px-[5px] text-[11px] font-bold ${a.chance != null && a.chance > 0 ? "bg-amber-100 text-amber-900" : "bg-rose-100 text-rose-900"}`}>{tag}</span>
+              <span className={`mt-0.5 flex-none rounded-badge px-[5px] text-[11px] font-bold ${a.chance != null && a.chance > 0 ? "bg-amber-100 text-amber-900" : "bg-rose-100 text-rose-900"}`}>{tag}</span>
               <span className="min-w-0 text-[13px]">
                 <span className="font-semibold">{p.web_name}</span>
                 {a.news ? <span className="text-muted">{` · ${a.news}`}</span> : null}
@@ -547,7 +547,7 @@ function Callout({ label, p, sub, onOpen }: { label: string; p: Prediction; sub:
   const club = getClub(p.team);
   return (
     <button type="button" onClick={() => onOpen(p.element_id)}
-      className="press flex min-w-0 items-center gap-2.5 rounded-2xl border border-[var(--line)] px-3 py-2.5 text-left text-inherit hover:border-emerald-600">
+      className="card press flex min-w-0 items-center gap-2.5 px-3 py-2.5 text-left text-inherit hover:border-[var(--muted)]">
       <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={24} height={23} className="block flex-none" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-[12px] text-muted">{label}</span>
@@ -583,7 +583,7 @@ function Chances({ assets, onOpen }: { assets: Prediction[]; onOpen: (id: number
           <h3 className="text-[15px] font-semibold">Each player&apos;s chances</h3>
           <Segmented label="Which chance" options={ANGLES} value={angle} onChange={setAngle} />
         </div>
-        <ul className="flex flex-col rounded-2xl border border-[var(--line)] px-4">
+        <ul className="flex flex-col card px-4">
           {ranked.map(({ p, c }) => {
             const club = getClub(p.team);
             return (
@@ -591,7 +591,7 @@ function Chances({ assets, onOpen }: { assets: Prediction[]; onOpen: (id: number
                 <button type="button" onClick={() => onOpen(p.element_id)}
                   className="press flex w-full items-center gap-2.5 py-2 text-left text-inherit">
                   <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={20} height={19} className="block flex-none" />
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{p.web_name}</span>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{p.web_name}</span>
                   <span className="text-[12px] text-muted">{`${club.shortCode} · ${p.position}`}</span>
                   <span className="t-title w-12 flex-none text-right text-[15px] font-bold tabular-nums">{pct(c)}</span>
                 </button>
@@ -619,7 +619,7 @@ function SectionStrip({ keys }: { keys: SectionKey[] }) {
       <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none]">
         {keys.map((k) => (
           <li key={k} className="flex-none">
-            <a href={`#${k}`} className="press block rounded-full px-3 py-1.5 text-[13px] font-semibold text-muted hover:bg-[var(--chip)] hover:text-[var(--fg)]">
+            <a href={`#${k}`} className="press block rounded-control px-3 py-1.5 text-[13px] font-semibold text-muted hover:bg-[var(--chip)] hover:text-[var(--fg)]">
               {SECTION_LABEL[k]}
             </a>
           </li>
@@ -632,7 +632,7 @@ function SectionStrip({ keys }: { keys: SectionKey[] }) {
 function Section({ id, title, children }: { id: SectionKey; title: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="flex scroll-mt-[calc(var(--nav-h)+56px)] flex-col gap-4">
-      <h2 id={`${id}-h`} className="t-title text-[19px] font-bold">{title}</h2>
+      <h2 id={`${id}-h`} className="t-title text-[18px] font-bold">{title}</h2>
       {children}
     </section>
   );
@@ -678,7 +678,7 @@ export function MatchLab({ match, assets, gw, news }: {
           </Section>
         </>
       ) : (
-        <p className="rounded-2xl border border-[var(--line)] p-4 text-[14px] text-muted">
+        <p className="card p-4 text-[15px] text-muted">
           {`Team news, predicted lineups and the FPL picks appear in gameweek ${match.gw}, once it's the next one.`}
         </p>
       )}

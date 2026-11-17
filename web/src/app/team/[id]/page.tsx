@@ -37,18 +37,18 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 function ErrorState({ id, message }: { id: string; message: string }) {
   return (
     <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
-      <h1 className="text-lg font-semibold">Couldn&apos;t load team {id}</h1>
-      <p className="text-sm text-muted">{message}</p>
+      <h1 className="text-[18px] font-semibold">Couldn&apos;t load team {id}</h1>
+      <p className="text-[15px] text-muted">{message}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link
           href="/team/0"
-          className="rounded-xl bg-emerald-600 px-5 py-2.5 font-semibold text-white hover:bg-emerald-500"
+          className="btn-primary px-5 py-2.5"
         >
           See the sample team
         </Link>
         <Link
           href="/"
-          className="rounded-xl border border-black/15 px-5 py-2.5 font-semibold hover:bg-black/[.03] dark:border-white/15 dark:hover:bg-white/[.05]"
+          className="btn-quiet px-5 py-2.5"
         >
           Try another ID
         </Link>

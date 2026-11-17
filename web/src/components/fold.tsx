@@ -24,7 +24,7 @@ export function Fold({
   return (
     <details className={`fold border-t border-[var(--line)] ${className}`} open={defaultOpen}>
       <summary className="press flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2.5">
-        <span className="text-[14px] font-semibold">{title}</span>
+        <span className="text-[15px] font-semibold">{title}</span>
         <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
           {aside != null && <span className="truncate tabular-nums">{aside}</span>}
           <svg aria-hidden className="chev flex-none" width="8" height="12" viewBox="0 0 8 12">
