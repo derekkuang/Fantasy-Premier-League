@@ -13,11 +13,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FixturesResponse, TickerFixture } from "@/lib/api";
 import { oddsKey, pct, type FixtureOdds } from "@/lib/odds";
-import { fdrColour, fdrGlyph, getClub } from "@/lib/clubs";
+import { fdrTint, getClub } from "@/lib/clubs";
 import { Jersey } from "@/components/jersey";
 import { Explained } from "@/components/explained";
 import { oppLabel } from "@/components/season-history";
-import { SplitCell, type TickerLens } from "@/components/split-cell";
+import { SplitCell, cellValue, type TickerLens } from "@/components/split-cell";
 
 type Odds = Record<string, FixtureOdds>;
 import { Segmented } from "@/components/segmented";
@@ -47,8 +47,8 @@ function FdrLegend({ hasMarket, lens }: { hasMarket: boolean; lens: TickerLens }
           {[1, 2, 3, 4, 5].map((n) => (
             <span
               key={n}
-              className="grid h-5 w-5 place-items-center rounded-badge text-[11px] font-bold tabular-nums"
-              style={{ background: fdrColour(n), color: fdrGlyph(n) }}
+              className="grid h-5 w-5 place-items-center rounded-badge text-[11px] font-bold tabular-nums text-[var(--fg)]"
+              style={{ background: fdrTint(n) }}
             >
               {overall ? n : ""}
             </span>
@@ -155,24 +155,27 @@ function FixtureCell({
           const title = `GW${f.gw} v ${f.opp} (${f.home ? "home" : "away"}): ` +
             (o ? `win ${pct(o.win)}, clean sheet ${pct(o.cs)}, ` : "") +
             `${f.lam_for.toFixed(1)} goals expected, ${f.source === "market" ? "from bookmaker odds" : "from the match model"}`;
+          const v = cellValue(f, o, lens);
           const body = (
             <>
               {/* who they play: home in capitals, away in lower case */}
-              <span className="truncate bg-black/[.04] px-1 py-[3px] text-center font-mono text-[12px] font-semibold dark:bg-white/[.07]">
+              <span className="font-mono text-[11px] font-semibold leading-none">
                 {oppLabel(f.opp, f.home)}
               </span>
               <SplitCell fixture={f} odds={o} lens={lens} />
             </>
           );
-          const tile = "flex flex-col overflow-hidden rounded-control border border-[var(--line)]";
+          const tile = "flex h-11 flex-col items-center justify-center gap-1 rounded-control";
+          // The difficulty is the tile's tint; a missing chance (no odds) is the neutral band.
+          const bg = { background: v ? fdrTint(v.band) : "var(--chip)" };
           // Not prefetched: a hundred visible cells would each fetch a match page.
           return o ? (
             <Link key={`${f.opp}-${f.home}`} href={`/match-lab/${o.id}`} prefetch={false} title={title}
-              className={`${tile} press hover:border-[var(--muted)]`}>
+              className={`${tile} press hover:ring-1 hover:ring-[var(--muted)]`} style={bg}>
               {body}
             </Link>
           ) : (
-            <span key={`${f.opp}-${f.home}`} title={title} className={tile}>{body}</span>
+            <span key={`${f.opp}-${f.home}`} title={title} className={tile} style={bg}>{body}</span>
           );
         })}
       </span>

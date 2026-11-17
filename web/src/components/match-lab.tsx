@@ -27,9 +27,9 @@ type Side = "home" | "away";
 function ResultBar({ m }: { m: Match }) {
   const home = getClub(m.home), away = getClub(m.away);
   const parts = [
-    { key: "home", label: home.shortCode, full: m.home, p: m.result.home_win, colour: home.primary, club: home },
-    { key: "draw", label: "Draw", full: "Draw", p: m.result.draw, colour: "color-mix(in srgb, var(--muted) 45%, transparent)", club: null },
-    { key: "away", label: away.shortCode, full: m.away, p: m.result.away_win, colour: away.primary, club: away },
+    { key: "home", label: home.shortCode, full: m.home, p: m.result.home_win, colour: "var(--fg)", club: home },
+    { key: "draw", label: "Draw", full: "Draw", p: m.result.draw, colour: "color-mix(in srgb, var(--fg) 18%, transparent)", club: null },
+    { key: "away", label: away.shortCode, full: m.away, p: m.result.away_win, colour: "color-mix(in srgb, var(--fg) 50%, transparent)", club: away },
   ];
   return (
     <section aria-label="Result chances" className="flex flex-col gap-2">
@@ -47,7 +47,7 @@ function ResultBar({ m }: { m: Match }) {
       </div>
       <div className="flex h-2.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
         {parts.map((x) => (
-          <span key={x.key} className="h-full ring-1 ring-inset ring-black/10 dark:ring-white/15"
+          <span key={x.key} className="h-full"
             style={{ width: `${x.p * 100}%`, background: x.colour }} />
         ))}
       </div>
@@ -489,7 +489,7 @@ function ClubNews({ team, assets, news, onOpen }: {
           return (
             <button key={p.element_id} type="button" onClick={() => onOpen(p.element_id)}
               className="press flex items-start gap-2 text-left text-inherit">
-              <span className={`mt-0.5 flex-none rounded-badge px-[5px] text-[11px] font-bold ${a.chance != null && a.chance > 0 ? "bg-amber-100 text-amber-900" : "bg-rose-100 text-rose-900"}`}>{tag}</span>
+              <span className={`mt-0.5 flex-none rounded-badge px-[5px] text-[11px] font-bold ${a.chance != null && a.chance > 0 ? "bg-[var(--amber-bg)] text-[var(--amber-fg)]" : "bg-[var(--rose-bg)] text-[var(--rose)]"}`}>{tag}</span>
               <span className="min-w-0 text-[13px]">
                 <span className="font-semibold">{p.web_name}</span>
                 {a.news ? <span className="text-muted">{` · ${a.news}`}</span> : null}
