@@ -106,3 +106,55 @@ def test_brier_skill_of_the_truth_beats_flat():
     blocks = rng.integers(0, 37, 20000)
     s = bb.brier_skill_ci(p, e, blocks)
     assert s["ci"][0] > 0
+
+
+# ------------------------------------------------------------------ second rule
+def test_fit_ga_link_recovers_a_known_link():
+    rng = np.random.default_rng(11)
+    n = 60000
+    xg, xa, c = rng.uniform(0.05, 0.6, n), rng.uniform(0.05, 0.5, n), 0.8
+    mu3 = c * xg * xa
+    y3 = rng.poisson(mu3)
+    goals, assists = rng.poisson(xg - mu3) + y3, rng.poisson(xa - mu3) + y3
+    assert bb.fit_ga_link(xg, xa, goals, assists) == pytest.approx(c, abs=0.25)
+    indep = bb.fit_ga_link(xg, xa, rng.poisson(xg), rng.poisson(xa))
+    assert indep < 0.3
+
+
+def test_bonus_table_with_extra_follows_saves():
+    rows = ([{"position": "GK", "minutes": 90, "goals_scored": 0, "assists": 0, "clean_sheets": 1,
+              "bonus": 3, "saves": 7, "dc": 0, "season": "2024-25"}] * 40
+            + [{"position": "GK", "minutes": 90, "goals_scored": 0, "assists": 0, "clean_sheets": 1,
+                "bonus": 0, "saves": 1, "dc": 0, "season": "2024-25"}] * 40)
+    t = bb.fit_bonus_table(rows, extra=True)
+    assert t[d.bonus_key("GK", 1, 0, 0, 1, 2)][3] > 0.8
+    assert t[d.bonus_key("GK", 1, 0, 0, 1, 0)][0] > 0.8
+    assert t[d.bonus_key("GK", 1, 0, 0, 1, 3)][3] == pytest.approx(0.5, abs=0.01)  # unseen: parent
+    for v in t.values():
+        assert sum(v) == pytest.approx(1.0)
+
+
+def test_row_extra_scores_dc_only_from_its_first_season():
+    r = {"position": "DEF", "dc": 12, "season": "2024-25"}
+    assert bb.row_extra(r) == 0
+    assert bb.row_extra({**r, "season": "2025-26"}) == 1
+    assert bb.row_extra({"position": "GK", "saves": 11}) == 3
+
+
+def test_full_tests_pass_calibrated_and_fail_shifted():
+    pmf, actual, xp, pos, gw, season = _synthetic()
+    lines = np.full(len(actual), 5)
+    assert bb.full_tests(pmf, actual, xp, pos, gw, season, lines)["all_pass"]
+    bad = bb.full_tests(pmf, actual + 2, xp, pos, gw, season, lines)
+    assert not bad["pass"]["rates"] and not bad["all_pass"]
+    w = bb.window_rates(pmf, actual, pos, gw, season, lines)
+    assert w["pass"]
+
+
+def test_choose_first_passing():
+    rps = {"B0": 1.0, "B1": 1.0005, "B2": 0.99}
+    assert bb.choose_first_passing({"B0": True, "B1": True, "B2": True}, rps) == "B0"
+    assert bb.choose_first_passing({"B0": False, "B1": True, "B2": True}, rps) == "B1"
+    assert bb.choose_first_passing({"B0": False, "B1": False, "B2": False}, rps) is None
+    worse = {"B0": 1.0, "B1": 1.01, "B2": 0.99}
+    assert bb.choose_first_passing({"B0": False, "B1": True, "B2": True}, worse) == "B2"

@@ -140,3 +140,85 @@ def test_params_round_trip(tmp_path):
     import json
     path.write_text(json.dumps(p.to_json()))
     assert d.load(path) == p
+
+
+# ------------------------------------------------------------------ second rule (B1, B2)
+def _table_x(p_any_base=0.05):
+    """Like _table, split again by the extra bucket, bonus rising with it."""
+    tab = {}
+    for pos in ("GK", "DEF", "MID", "FWD"):
+        for full in (0, 1):
+            for g in range(3):
+                for a in range(2):
+                    for cs in range(2):
+                        for e in range(d.extra_buckets(pos)):
+                            p = min(p_any_base + 0.35 * g + 0.2 * a + 0.1 * cs + 0.15 * e, 0.95)
+                            tab[d.bonus_key(pos, full, g, a, cs, e)] = [1 - p, 0.3 * p, 0.3 * p, 0.4 * p]
+    return tab
+
+
+PARAMS_X = d.DistParams(bonus_table=_table_x(), bonus_extra=True)
+PARAMS_XL = d.DistParams(bonus_table=_table_x(), bonus_extra=True, ga_link=1.0)
+
+
+@pytest.mark.parametrize("params", [PARAMS_X, PARAMS_XL])
+@pytest.mark.parametrize("pos,kw", [
+    ("MID", {"xg": 0.35, "xa": 0.2, "xb": 0.5}),
+    ("MID", {"xg": 0.6, "xa": 0.3, "xb": 1.1}),
+    ("DEF", {"xg": 0.1, "xa": 0.1, "dc90": 9, "size": 20, "xb": 0.3}),
+    ("FWD", {"xg": 0.7, "xa": 0.2, "xb": 0.6}),
+])
+def test_second_rule_keeps_the_mean(params, pos, kw):
+    ctx, inp = _ctx(pos, 0.9, 0.8, 72, **kw)
+    pmf = d.fixture_pmf(inp, params)
+    assert pmf.sum() == pytest.approx(1.0) and pmf.min() >= 0
+    tol = 0.01 if pos == "DEF" else 1e-4    # DEF: goals conceded, as for the first rule
+    assert d.mean(pmf) == pytest.approx(expected_points_breakdown(ctx)["total"], abs=tol)
+
+
+def test_second_rule_keeper_saves_in_the_core_keep_the_mean():
+    _c, inp = _ctx("GK", 1.0, 1.0, 90, opp=0.0, pcs=1.0, xs=3.0)
+    no_bonus = d.DistParams(bonus_table={}, bonus_extra=True)
+    assert d.mean(d.fixture_pmf(inp, no_bonus)) == pytest.approx(
+        6.0 + expected_save_points(3.0, 90.0), abs=1e-6)
+    first = d.fixture_pmf(inp, d.DistParams(bonus_table={}))
+    assert np.allclose(d.fixture_pmf(inp, no_bonus), first, atol=1e-12)   # same without bonus
+
+
+def test_bonus_follows_saves_so_keeper_hauls_rise():
+    _c, inp = _ctx("GK", 1.0, 1.0, 90, opp=1.0, pcs=0.37, xs=3.5, xb=0.3)
+    flat = {}
+    for full in (0, 1):
+        for g in range(3):
+            for a in range(2):
+                for cs in range(2):
+                    for e in range(d.SAVE_BUCKETS):
+                        p = 0.6 * cs * e / 3          # bonus only with a clean sheet AND saves
+                        flat[d.bonus_key("GK", full, g, a, cs, e)] = [1 - p, 0, 0, p]
+    linked = d.DistParams(bonus_table=flat, bonus_extra=True)
+    p_link = d.fixture_pmf(inp, linked)
+    assert d.mean(p_link) == pytest.approx(d.mean(d.fixture_pmf(inp, PARAMS)), abs=0.3)
+    assert d.at_least(p_link, 10) > 0
+
+
+def test_ga_link_keeps_each_count_and_raises_both_together():
+    j0 = d._joint_returns(0.4, 0.3, None, 0.0)
+    j1 = d._joint_returns(0.4, 0.3, None, 1.0)
+    k = np.arange(d.MAX_GOALS)
+    for j in (j0, j1):
+        assert j.sum() == pytest.approx(1.0)
+        assert (j.sum(axis=1) * k).sum() == pytest.approx(0.4, abs=1e-6)
+        assert (j.sum(axis=0) * k).sum() == pytest.approx(0.3, abs=1e-6)
+    assert np.allclose(j0.sum(axis=1), j1.sum(axis=1), atol=1e-6)    # goals unchanged (to the cut)
+    assert j1[1:, 1:].sum() > j0[1:, 1:].sum()                        # both together more often
+
+
+def test_second_rule_params_round_trip(tmp_path):
+    import json
+    p = d.DistParams(bonus_table=_table_x(), bonus_extra=True, ga_link=0.3, candidate="B2")
+    path = tmp_path / "points_dist.json"
+    path.write_text(json.dumps(p.to_json()))
+    q = d.load(path)
+    assert q.bonus_extra and q.ga_link == 0.3 and q.candidate == "B2"
+    old = d.DistParams.from_json({"bonus_table": {}})                 # a first-rule file still loads
+    assert not old.bonus_extra and old.ga_link == 0.0

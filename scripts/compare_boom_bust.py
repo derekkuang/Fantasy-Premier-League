@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Boom, bust and score range: the method and the rule are in `fpledge/eval/boom_bust.py`.
 
-Usage: python scripts/compare_boom_bust.py              development (2023-24 to 2025-26)
-       python scripts/compare_boom_bust.py --held-out   2022-23 with the saved fit; once only
+Usage: python scripts/compare_boom_bust.py              first rule: development (spent)
+       python scripts/compare_boom_bust.py --held-out   first rule: 2022-23, once (spent)
+       python scripts/compare_boom_bust.py --v2         second rule: development, 2023-24 to 2025-26
+       python scripts/compare_boom_bust.py --confirm    second rule: 2026-27 with the saved fit; once only
 
 Offline apart from public data fetches. Changes nothing in production: the site reads none of
 this until the distribution is wired in by hand (docs/BOOM_BUST.md, Phase 2).
@@ -29,13 +31,16 @@ from fpledge.eval import player_rates as pr
 from fpledge.eval.fpl_backtest import validate_xp
 from fpledge.models import distribution as dist
 from fpledge.models import starts
+from fpledge.models.xpoints import full_game_minutes
 
 DEV = cpr.DEV
 HELD_OUT = ("2022-23", "2021-22", "2223")
 DEV_OUT = config.DATA_DIR / "eval" / "boom_bust_dev.json"
 HELD_OUT_OUT = config.DATA_DIR / "eval" / "boom_bust_held_out.json"
+V2_DEV_OUT = config.DATA_DIR / "eval" / "boom_bust_v2_dev.json"
+V2_CONFIRM_OUT = config.DATA_DIR / "eval" / "boom_bust_v2_confirm.json"
 RAW_KEYS = ("position", "minutes", "goals_scored", "assists", "clean_sheets", "bonus",
-            "penalties_saved")
+            "penalties_saved", "saves", "dc")
 
 
 def _harness(spec: tuple[str, str, str]) -> tuple[str, list, list]:
@@ -283,8 +288,197 @@ def held_out() -> None:
     print(f"\nVERDICT: {verdict}\nwrote {HELD_OUT_OUT}")
 
 
+
+
+
+# ================================================================================ second rule
+def _harness2(spec) -> tuple[str, list, list, list]:
+    """The second rule's harness: the first's, with `inseason_prior` where the prior season
+    lacks a stat (2025-26's defensive contribution). `spec` "this" is 2026-27 from our landed
+    results. Also returns per-fixture rows for the bonus table and for the goal-assist link."""
+    data = cpr.load_this_season() if spec == "this" else cpr.load_season(*spec)
+    season = data["season"]
+    inputs: dict = {}
+    links: list = []
+
+    def sink(gw, el, row, ctx, extra):
+        inp = dist.DistInputs.from_context(ctx, **extra)
+        inputs.setdefault((gw, el), []).append(inp)
+        p_play, p_60 = min(max(inp.p_play, 0.0), 1.0), min(max(inp.p_60, 0.0), inp.p_play)
+        m_full = full_game_minutes(p_play, p_60, inp.x_minutes, config.SUB_APPEARANCE_MINUTES)
+        denom = p_60 * m_full + (p_play - p_60) * config.SUB_APPEARANCE_MINUTES
+        if denom > 0 and row["minutes"] >= 60 and row["position"] != "GK":
+            share = m_full / denom
+            links.append((inp.x_goals * share, inp.x_assists * share,
+                          row.get("goals_scored", 0), row.get("assists", 0)))
+
+    _m, records = validate_xp(
+        data["rows"], data["fixtures"], data["teams"], burn_in=pr.BURN_IN,
+        minutes_mode="starts", start_model=starts.load(),
+        fixture_lambdas=data["lambdas"], prior_rates=data["priors"]["position"], prior_k=3,
+        saves_per_goal=config.SAVES_PER_EXPECTED_GOAL, dc_mode="by_case", dc_size=config.DC_NB_SIZE,
+        card_k=float("inf"), card_prior=ca.card_prior(data["previous"]),
+        assist_scale=config.ASSIST_SCALE, context_sink=sink, return_records=True,
+        inseason_prior=bb.INSEASON_PRIOR.get(season, ()))
+    rows = []
+    for gw, el, xp, _fpl, actual, pos, minutes in records:
+        inp = inputs.get((gw, el))
+        if inp:
+            rows.append({"season": season, "gw": gw, "el": el, "pos": pos, "xp": xp,
+                         "actual": actual, "minutes": minutes,
+                         "p_play": max(i.p_play for i in inp), "inputs": inp})
+    raw = [{**{k: r.get(k, 0) for k in RAW_KEYS}, "season": season} for r in data["rows"]]
+    return season, rows, raw, links
+
+
+def _fit(kind: str, raw: list, links: list, lines: dict, trained_on: list) -> dist.DistParams:
+    """One candidate's fitted pieces on these rows."""
+    p = dist.DistParams(bonus_table=bb.fit_bonus_table(raw, extra=kind != "B0"),
+                        pen_save_per90=bb.pen_save_rate(raw), boom_lines=lines,
+                        bonus_extra=kind != "B0", candidate=kind, trained_on=trained_on)
+    if kind == "B2":
+        arr = np.array(links, dtype=float)
+        p.ga_link = bb.fit_ga_link(arr[:, 0], arr[:, 1], arr[:, 2], arr[:, 3])
+    return p
+
+
+def _starters(a: dict, pmf: np.ndarray, params: dist.DistParams) -> tuple:
+    st = a["p_play"] >= bb.STARTER
+    return (pmf[st], a["actual"][st], a["xp"][st].astype(float), a["pos"][st], a["gw"][st],
+            a["season"][st], _lines(params, a)[st])
+
+
+def _say(label: str, r: dict) -> None:
+    rr = r["rates"]["all"]
+    print(f"  {label}: n={r['n']}  boom gap {rr['boom']['gap'][0]:+.3f} "
+          f"[{rr['boom']['gap'][1]:+.3f},{rr['boom']['gap'][2]:+.3f}]  bust gap "
+          f"{rr['bust']['gap'][0]:+.3f} [{rr['bust']['gap'][1]:+.3f},{rr['bust']['gap'][2]:+.3f}]  "
+          f"ten ratio {rr['ten']['ratio'][0]:.2f} [{rr['ten']['ratio'][1]:.2f},{rr['ten']['ratio'][2]:.2f}]")
+    pos_bits = []
+    for p in bb.POSITIONS:
+        if p in r["rates"]:
+            t = r["rates"][p]["ten"]["ratio"]
+            pos_bits.append(f"{p} ten {t[0]:.2f} [{t[1]:.2f},{t[2]:.2f}]"
+                            + ("" if all(c["pass"] for c in r["rates"][p].values()) else " FAIL"))
+    print("     by position: " + "  ".join(pos_bits))
+    print("     " + ", ".join(f"{k} {'pass' if v else 'FAIL'}" for k, v in r["pass"].items()))
+
+
+def development_v2() -> None:
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        loaded = list(pool.map(_harness2, DEV))
+    seasons = [s for s, *_ in loaded]
+    rows = {s: r for s, r, _raw, _l in loaded}
+    raw = {s: rr for s, _r, rr, _l in loaded}
+    links = {s: lk for s, _r, _rr, lk in loaded}
+    arr = {s: _arrays(r) for s, r in rows.items()}
+
+    pl = arr[bb.PEER_LINE_SEASON]
+    st = pl["p_play"] >= bb.STARTER
+    lines = bb.fit_peer_lines(pl["xp"][st].astype(float), pl["pos"][st], pl["actual"][st])
+    print("peer lines (2025-26, second-rule harness): " + "; ".join(
+        f"{p} " + " ".join(f"<={u:.2f}:{v}+" for u, v in b) for p, b in lines.items()))
+
+    cands = ("B0", "B1", "B2")
+    fits, jobs, keys = {}, [], []
+    for s in seasons:
+        others = [o for o in seasons if o != s]
+        r_tr = [x for o in others for x in raw[o]]
+        l_tr = [x for o in others for x in links[o]]
+        for c in cands:
+            fits[(s, c)] = _fit(c, r_tr, l_tr, lines, others)
+            jobs.append((rows[s], fits[(s, c)].to_json()))
+            keys.append((s, c))
+    for s in seasons:
+        print(f"  held back {s}: B2 link fitted on the other two = {fits[(s, 'B2')].ga_link}")
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        pmfs = dict(zip(keys, pool.map(_pmfs, jobs), strict=True))
+
+    report: dict = {}
+    passes, rps_pooled = {}, {}
+    for c in cands:
+        print(f"\n=== {c}")
+        per: dict = {}
+        ok = True
+        tot_rps = n_rps = 0.0
+        pooled_parts = []
+        for s in seasons:
+            pmf_s, act, xp, pos, gw, season, ln = _starters(arr[s], pmfs[(s, c)], fits[(s, c)])
+            pooled_parts.append((pmf_s, act, xp, pos, gw, season, ln))
+            w = bb.window_rates(pmf_s, act, pos, gw, season, ln)
+            f = bb.full_tests(pmf_s, act, xp, pos, gw, season, ln)
+            r = bb.rps(np.cumsum(pmf_s, axis=1), act)
+            tot_rps += float(r.sum())
+            n_rps += len(r)
+            per[s] = {"windows": w, "full": f, "rps": float(r.mean())}
+            ok &= w["pass"] and f["all_pass"]
+            _say(f"{s} full season", f)
+            print("     windows: " + "  ".join(
+                f"{name} {'pass' if v['pass'] else 'FAIL'}" for name, v in w.items() if name != "pass"))
+        cat = [np.concatenate([p[i] for p in pooled_parts]) for i in range(7)]
+        v1 = bb.checks(*cat)
+        pr_ = bb.rates_test(bb.event_probs(cat[0], cat[6]), bb.events(cat[1], cat[6]), cat[3],
+                            np.array([f"{s}:{g}" for s, g in zip(cat[5], cat[4], strict=True)]))
+        ok &= v1["all_pass"] and pr_["pass"]
+        rps_pooled[c] = tot_rps / n_rps
+        passes[c] = bool(ok)
+        print("  pooled: first-rule checks " + ", ".join(
+            f"{k} {'pass' if v else 'FAIL'}" for k, v in v1["pass"].items())
+              + f"; rates by position {'pass' if pr_['pass'] else 'FAIL'}"
+              + "  (" + "  ".join(f"{p} ten {pr_[p]['ten']['ratio'][0]:.2f}" for p in bb.POSITIONS) + ")")
+        print(f"  pooled starter RPS {rps_pooled[c]:.5f}   BAR: {'PASS' if ok else 'FAIL'}")
+        report[c] = {"per_season": per, "pooled_first_rule": v1, "pooled_rates": pr_,
+                     "rps": rps_pooled[c], "pass": passes[c]}
+
+    chosen = bb.choose_first_passing(passes, rps_pooled)
+    print(f"\nrule 2: chosen {chosen}")
+    out = {"chosen": chosen, "passes": passes, "rps": rps_pooled, "report": report,
+           "links": {s: fits[(s, "B2")].ga_link for s in seasons}, "boom_lines": lines}
+    if chosen:
+        final = _fit(chosen, [x for s in seasons for x in raw[s]],
+                     [x for s in seasons for x in links[s]], lines, seasons)
+        dist.PARAMS_PATH.write_text(json.dumps(final.to_json(), indent=1) + "\n")
+        print(f"rule 3: refit {chosen} on {seasons} (link {final.ga_link}), wrote {dist.PARAMS_PATH}")
+    V2_DEV_OUT.parent.mkdir(parents=True, exist_ok=True)
+    V2_DEV_OUT.write_text(json.dumps(out, indent=2, default=str))
+    print(f"wrote {V2_DEV_OUT}")
+
+
+def confirm_v2() -> None:
+    if V2_CONFIRM_OUT.exists():
+        raise SystemExit(f"{V2_CONFIRM_OUT} exists, so this test has been run. See the second rule in "
+                         "fpledge/eval/boom_bust.py: a rerun needs a new rule.")
+    if not V2_DEV_OUT.exists() or not json.loads(V2_DEV_OUT.read_text())["chosen"]:
+        raise SystemExit("second-rule development did not pass (or has not run). Nothing displays.")
+    params = dist.load()
+    season, rows, _raw, _l = _harness2("this")
+    if season != bb.CONFIRM_SEASON:
+        raise SystemExit(f"expected {bb.CONFIRM_SEASON}, loaded {season}")
+    a = _arrays(rows)
+    pmf = _pmfs((rows, params.to_json()))
+    pmf_s, act, xp, pos, gw, ssn, ln = _starters(a, pmf, params)
+    res = bb.full_tests(pmf_s, act, xp, pos, gw, ssn, ln)
+    gws = sorted({int(g) for g in gw})
+    print(f"confirmation {season} GW{gws[0]}-{gws[-1]}, {params.candidate} fit on {params.trained_on}")
+    _say("2026-27", res)
+    verdict = "SHIP" if res["all_pass"] else "DO NOT SHIP"
+    diag = _diagnostics(pmf, a)
+    print("  mean dist/xP/actual by position: " + "  ".join(
+        f"{p} {v['dist']:.2f}/{v['xp']:.2f}/{v['actual']:.2f}" for p, v in diag["mean_vs_xp"].items()))
+    V2_CONFIRM_OUT.write_text(json.dumps({"tests": res, "candidate": params.candidate,
+                                          "trained_on": params.trained_on, "gameweeks": gws,
+                                          "diagnostics": diag, "verdict": verdict},
+                                         indent=2, default=str))
+    print(f"\nVERDICT: {verdict}\nwrote {V2_CONFIRM_OUT}")
+
+
 if __name__ == "__main__":
-    if "--held-out" in sys.argv[1:]:
+    args = sys.argv[1:]
+    if "--held-out" in args:
         held_out()
+    elif "--v2" in args:
+        development_v2()
+    elif "--confirm" in args:
+        confirm_v2()
     else:
         development()

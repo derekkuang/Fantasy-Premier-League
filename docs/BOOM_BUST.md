@@ -1,10 +1,6 @@
 # Boom, bust and score range — the plan
 
-Started 2026-11-20, decisions settled 2026-11-21. **Status (2026-11-21): development passed; the
-held-out run on 2022-23 said DO NOT SHIP, and that run was misconfigured (HANDOFF §47). Nothing
-displays. A retest on 2026-27 is the owner's call.** Every player gets three new numbers next to his
-xP: a **score range**, a **boom chance** and a **bust chance**. ESPN Fantasy Football shows
-something like this; ours is built from the model we already have and is checked before it shows.
+Started 2026-11-20, decisions settled 2026-11-21. **Status (2026-11-22): the first rule's held-out run said DO NOT SHIP (HANDOFF §47); the diagnosis found a thin haul tail, a harness artifact in 2025-26 and noisier windows than the checks allowed (§48). A second rule, written before any run of it, tests the fixes in development and confirms once on 2026-27. Nothing displays until it says SHIP.**
 
 xP is the average of what a player might score. Two players on 4.0 xP can get there very
 differently: a defender who usually takes 2 and sometimes 6–8, or a forward who usually blanks and

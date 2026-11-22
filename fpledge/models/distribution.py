@@ -26,6 +26,15 @@ minutes that expected minutes leave). In each case:
 Terms are independent given the case, apart from bonus, which follows the returns. Teammates are
 independent of each other, which is right for one player and wrong for a team total.
 
+The second rule's options (`eval.boom_bust`, HANDOFF §48), both off by default:
+  bonus_extra        the bonus table is split again by a keeper's save points (0/1/2/3+) or an
+                     outfielder's defensive contribution (missed/hit), and saves and DC are
+                     enumerated with bonus instead of added independently. A keeper's bonus after
+                     a clean sheet is 0.04-0.39 with 0-2 saves and 2.3-2.6 with 6+.
+  ga_link            goals and assists share a Poisson part of ga_link * x_goals * x_assists:
+                     each keeps its own distribution, and a goal and an assist come together more
+                     often, as they do (21-25% more than independence).
+
 A double gameweek convolves its fixtures as if independent, which overstates the spread (a
 player injured for one misses both). Candidate C2 (`cdf_map`) recalibrates the distribution
 GIVEN HE PLAYS with a per-position monotone map; the chance he does not play is left to the
@@ -53,10 +62,19 @@ PARAMS_PATH = Path(__file__).with_name("points_dist.json")
 
 # Bonus table cells: goals 0 / 1 / 2+, assists 0 / 1+, clean sheet 0 / 1, case sub / 60+.
 GOAL_BUCKETS, ASSIST_BUCKETS = 3, 2
+# Second rule (`DistParams.bonus_extra`): one more split. A keeper's save points 0 / 1 / 2 / 3+
+# (saves 0-2, 3-5, 6-8, 9+); an outfielder's defensive contribution missed / hit.
+SAVE_BUCKETS, DC_BUCKETS = 4, 2
 
 
-def bonus_key(position: str, full: int, goals: int, assists: int, clean_sheet: int) -> str:
-    return f"{position}|{full}|{min(goals, GOAL_BUCKETS - 1)}|{min(assists, ASSIST_BUCKETS - 1)}|{clean_sheet}"
+def bonus_key(position: str, full: int, goals: int, assists: int, clean_sheet: int,
+              extra: int | None = None) -> str:
+    key = f"{position}|{full}|{min(goals, GOAL_BUCKETS - 1)}|{min(assists, ASSIST_BUCKETS - 1)}|{clean_sheet}"
+    return key if extra is None else f"{key}|{extra}"
+
+
+def extra_buckets(position: str) -> int:
+    return SAVE_BUCKETS if position == "GK" else DC_BUCKETS
 
 
 @dataclass(frozen=True)
@@ -100,6 +118,11 @@ class DistParams:
     rate_size: dict = field(default_factory=dict)       # C1: {position: NB size}; absent = Poisson
     cdf_map: dict = field(default_factory=dict)         # C2: {position: map values on MAP_GRID}
     boom_lines: dict = field(default_factory=dict)      # {position: [[xp upper edge, line], ...]}
+    # Second rule (eval.boom_bust): bonus also follows a keeper's saves and an outfielder's
+    # defensive contribution; goals and assists share a common Poisson part of
+    # ga_link * x_goals * x_assists, which leaves each one's own distribution unchanged.
+    bonus_extra: bool = False
+    ga_link: float = 0.0
     candidate: str = "C0"
     trained_on: list = field(default_factory=list)
 
@@ -151,10 +174,50 @@ def _count(mean: float, size: float | None, n: int) -> np.ndarray:
     return _poisson(mean, n) if size is None else _nbinom(mean, size, n)
 
 
-def _bonus_cells(inp: DistInputs, params: DistParams, cases, goal_pmfs, assist_pmfs,
-                 conceded_pmfs) -> dict:
-    """{full: array[goal bucket, assist bucket, clean sheet, bonus]} for this player, scaled so
-    expected bonus equals xP's `x_bonus`.
+_G_ONEHOT = np.eye(GOAL_BUCKETS)[np.minimum(np.arange(MAX_GOALS), GOAL_BUCKETS - 1)]
+_A_ONEHOT = np.eye(ASSIST_BUCKETS)[np.minimum(np.arange(MAX_GOALS), ASSIST_BUCKETS - 1)]
+
+
+def _joint_returns(x_goals: float, x_assists: float, size: float | None, link: float) -> np.ndarray:
+    """P(goals = g, assists = a) for one case, [MAX_GOALS, MAX_GOALS].
+
+    Independent, unless `link` > 0 (and Poisson): then goals = Y1 + Y3 and assists = Y2 + Y3 with
+    Y3 ~ Poisson(link * x_goals * x_assists) the part they share, so each is still Poisson at its
+    own mean and only how often they come together changes.
+    """
+    if link <= 0 or size is not None or x_goals <= 0 or x_assists <= 0:
+        return np.outer(_count(x_goals, size, MAX_GOALS), _count(x_assists, size, MAX_GOALS))
+    mu3 = min(link * x_goals * x_assists, 0.999 * min(x_goals, x_assists))
+    p1, p2 = _poisson(x_goals - mu3, MAX_GOALS), _poisson(x_assists - mu3, MAX_GOALS)
+    p3 = _poisson(mu3, MAX_GOALS)
+    joint = np.zeros((MAX_GOALS, MAX_GOALS))
+    for k in range(MAX_GOALS):
+        n = MAX_GOALS - k
+        joint[k:, k:] += p3[k] * np.outer(p1[:n], p2[:n])
+    return joint / joint.sum()
+
+
+def _extra_states(inp: DistInputs, share: float, q_dc: float) -> tuple:
+    """Second rule: (probabilities, points, bonus bucket) of the term bonus also follows.
+
+    A keeper's save points, floor(saves / 3) for saves ~ Poisson; an outfielder's defensive
+    contribution, missed or hit (+DC_POINTS).
+    """
+    if inp.position == "GK":
+        if inp.x_saves <= 0:
+            return np.array([1.0]), np.array([0]), np.array([0])
+        s = _poisson(inp.x_saves * share, MAX_SAVES)
+        p = np.bincount(np.arange(MAX_SAVES) // config.SAVES_PER_POINT, weights=s)
+        pts = np.arange(len(p))
+        return p, pts, np.minimum(pts, SAVE_BUCKETS - 1)
+    return np.array([1.0 - q_dc, q_dc]), np.array([0, config.DC_POINTS]), np.array([0, 1])
+
+
+def _bonus_cells(inp: DistInputs, params: DistParams, cases, joints, conceded_pmfs,
+                 extras) -> dict:
+    """{full: array[goal bucket, assist bucket, clean sheet, extra bucket, bonus]} for this
+    player, scaled so expected bonus equals xP's `x_bonus`. The extra bucket has one value unless
+    `params.bonus_extra` (then `extras` holds each case's `_extra_states`).
 
     The table says who gets bonus given the returns; the player's own rate says how much he
     collects. Below the table's mean, P(any bonus) in every cell is scaled down by the same
@@ -162,26 +225,33 @@ def _bonus_cells(inp: DistInputs, params: DistParams, cases, goal_pmfs, assist_p
     past certainty. Either way the mean is exactly `x_bonus` (up to 3 a game played).
     """
     pos = inp.position
+    nb = extra_buckets(pos) if extras is not None else 1
     raw = {}
     table_mean = 0.0
     p_plays = sum(p for _full, p in cases)
-    for (full, p_case), pg, pa, pc in zip(cases, goal_pmfs, assist_pmfs, conceded_pmfs, strict=True):
-        cells = np.empty((GOAL_BUCKETS, ASSIST_BUCKETS, 2, 4))
+    for i, ((full, p_case), joint, pc) in enumerate(zip(cases, joints, conceded_pmfs, strict=True)):
+        cells = np.empty((GOAL_BUCKETS, ASSIST_BUCKETS, 2, nb, 4))
         for g in range(GOAL_BUCKETS):
             for a in range(ASSIST_BUCKETS):
                 for cs in (0, 1):
-                    cells[g, a, cs] = params.bonus_table.get(
-                        bonus_key(pos, full, g, a, cs), (1.0, 0.0, 0.0, 0.0))
+                    for e in range(nb):
+                        cells[g, a, cs, e] = params.bonus_table.get(
+                            bonus_key(pos, full, g, a, cs, e if extras is not None else None),
+                            (1.0, 0.0, 0.0, 0.0))
         raw[full] = cells
         if p_case <= 0:
             continue
-        pg_b = np.array([*pg[:GOAL_BUCKETS - 1], pg[GOAL_BUCKETS - 1:].sum()])
-        pa_b = np.array([*pa[:ASSIST_BUCKETS - 1], pa[ASSIST_BUCKETS - 1:].sum()])
+        jb = _G_ONEHOT.T @ joint @ _A_ONEHOT
         p_cs = pc[0] if full else 0.0
-        w = pg_b[:, None, None] * pa_b[None, :, None] * np.array([1.0 - p_cs, p_cs])[None, None, :]
+        if extras is None:
+            pe = np.array([1.0])
+        else:
+            pe = np.bincount(extras[i][2], weights=extras[i][0], minlength=nb)
+        w = (jb[:, :, None, None] * np.array([1.0 - p_cs, p_cs])[None, None, :, None]
+             * pe[None, None, None, :])
         table_mean += p_case * float((w * (cells @ np.arange(4))).sum())
     if table_mean <= 0 or inp.x_bonus <= 0:
-        none = np.zeros((GOAL_BUCKETS, ASSIST_BUCKETS, 2, 4))
+        none = np.zeros((GOAL_BUCKETS, ASSIST_BUCKETS, 2, nb, 4))
         none[..., 0] = 1.0
         return {full: none for full in raw}
     out = {}
@@ -221,12 +291,13 @@ def fixture_pmf(inp: DistInputs, params: DistParams,
         inp.dc_per90, p_play, p_60, inp.x_minutes, pos, sub_minutes, inp.dc_size)
     size = params.rate_size.get(pos)
 
-    cases, goal_pmfs, assist_pmfs, conceded_pmfs = [], [], [], []
+    cases, joints, conceded_pmfs, extras = [], [], [], []
     for full, p_case, minutes in ((1, p_60, m_full), (0, p_sub, sub_minutes)):
         share = minutes / denom                            # this case's share of the per-90 rates
         cases.append((full, p_case))
-        goal_pmfs.append(_count(inp.x_goals * share, size, MAX_GOALS))
-        assist_pmfs.append(_count(inp.x_assists * share, size, MAX_GOALS))
+        joints.append(_joint_returns(inp.x_goals * share, inp.x_assists * share, size,
+                                     params.ga_link))
+        extras.append(_extra_states(inp, share, q_dc_full if full else q_dc_sub))
         if full:
             pc = _poisson(inp.opp_lambda, MAX_CONCEDED)
             p0 = min(max(inp.p_clean_sheet, 0.0), 1.0)
@@ -236,27 +307,31 @@ def fixture_pmf(inp: DistInputs, params: DistParams,
             pc = _poisson(inp.opp_lambda * minutes / 90.0, MAX_CONCEDED)
         conceded_pmfs.append(pc)
 
-    bonus = _bonus_cells(inp, params, cases, goal_pmfs, assist_pmfs, conceded_pmfs)
+    in_core = params.bonus_extra                           # saves / DC enumerated with bonus
+    bonus = _bonus_cells(inp, params, cases, joints, conceded_pmfs, extras if in_core else None)
     goal_pts, assist_pts = config.GOAL_POINTS[pos], config.ASSIST_POINTS
     cs_pts = config.CLEAN_SHEET_POINTS[pos]
-    g = np.arange(MAX_GOALS)[:, None, None, None]
-    a = np.arange(MAX_GOALS)[None, :, None, None]
-    c = np.arange(MAX_CONCEDED)[None, None, :, None]
-    b = np.arange(4)[None, None, None, :]
+    g = np.arange(MAX_GOALS)[:, None, None, None, None]
+    a = np.arange(MAX_GOALS)[None, :, None, None, None]
+    c = np.arange(MAX_CONCEDED)[None, None, :, None, None]
+    b = np.arange(4)[None, None, None, None, :]
     conceded_pen = -(c // config.GOALS_CONCEDED_PER_PENALTY) if pos in ("GK", "DEF") else 0 * c
 
-    for (full, p_case), pg, pa, pc, minutes in zip(
-            cases, goal_pmfs, assist_pmfs, conceded_pmfs, (m_full, sub_minutes), strict=True):
+    for (full, p_case), joint, pc, ex, minutes in zip(
+            cases, joints, conceded_pmfs, extras, (m_full, sub_minutes), strict=True):
         if p_case <= 0:
             continue
+        p_e, pts_e, bucket_e = ex if in_core else (np.array([1.0]), np.array([0]), np.array([0]))
         cs = ((c == 0) & bool(full)).astype(int)
         appearance = config.APPEARANCE_60_POINTS if full else config.APPEARANCE_SUB_POINTS
-        cells = bonus[full][_G_BUCKET][:, _A_BUCKET]       # [goals, assists, cs, bonus]
-        bon = np.empty((MAX_GOALS, MAX_GOALS, MAX_CONCEDED, 4))
+        cells = bonus[full][_G_BUCKET][:, _A_BUCKET][:, :, :, bucket_e]  # [g, a, cs, e, bonus]
+        bon = np.empty((MAX_GOALS, MAX_GOALS, MAX_CONCEDED, len(p_e), 4))
         bon[:, :, 0] = cells[:, :, 1 if full else 0]       # nothing conceded: a clean sheet if 60+
-        bon[:, :, 1:] = cells[:, :, 0][:, :, None, :]
-        prob = pg[:, None, None, None] * pa[None, :, None, None] * pc[None, None, :, None] * bon
-        pts = appearance + goal_pts * g + assist_pts * a + cs_pts * cs + conceded_pen + b
+        bon[:, :, 1:] = cells[:, :, 0][:, :, None]
+        prob = (joint[:, :, None, None, None] * pc[None, None, :, None, None]
+                * p_e[None, None, None, :, None] * bon)
+        pts = (appearance + goal_pts * g + assist_pts * a + cs_pts * cs + conceded_pen
+               + pts_e[None, None, None, :, None] + b)
         idx = np.clip(np.broadcast_to(pts, prob.shape) + OFFSET, 0, SIZE - 1)
         core = np.bincount(idx.ravel(), weights=prob.ravel(), minlength=SIZE)
 
@@ -264,10 +339,10 @@ def fixture_pmf(inp: DistInputs, params: DistParams,
         eff_minutes = share * inp.x_minutes                # per-90 rates at this case's minutes
         extra = np.array([1.0])                            # independent add-ons, from 0 points
         q_dc = q_dc_full if full else q_dc_sub
-        if q_dc > 0:
+        if q_dc > 0 and not in_core:
             extra = np.convolve(extra, [1.0 - q_dc, 0.0, q_dc])
         if pos == "GK":
-            if inp.x_saves > 0:
+            if inp.x_saves > 0 and not in_core:
                 s = _poisson(inp.x_saves * share, MAX_SAVES)
                 extra = np.convolve(extra, np.bincount(
                     np.arange(MAX_SAVES) // config.SAVES_PER_POINT, weights=s))

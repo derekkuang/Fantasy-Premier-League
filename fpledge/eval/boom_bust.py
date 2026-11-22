@@ -70,6 +70,72 @@ THE DECISION, WRITTEN BEFORE ANY RUN OF THIS TEST.
 
 Reported, deciding nothing: each candidate's score per season, the distribution's mean against
 xP by position, P(plays) against appearing, the rates by position, the sizes and maps chosen.
+
+RESULT OF THE FIRST RULE: development passed, held out 2022-23 DO NOT SHIP (HANDOFF §47).
+
+-----------------------------------------------------------------------------------------------
+THE SECOND RULE, WRITTEN 2026-11-22, AFTER THE FIRST FAILED AND BEFORE ANY RUN OF IT.
+
+WHY. The 2022-23 run was misconfigured (its prior season has no xG). Afterwards, on the
+development seasons only, the frozen fit failed the first rule's checks in two of three full
+seasons and in every season's GW2-12: pooling three seasons had hidden it. Taken apart
+(HANDOFF §48):
+  (a) Noise. A team's clean sheet and goals are shared by its players, so a short window is far
+      noisier than independent rows suggest. Intervals over whole gameweeks keep that in.
+  (b) The haul tail is thin. 10+ predicted 3.4% against 4.2%; keepers 2.0% against 3.8%,
+      midfielders and defenders about a fifth short, forwards right. A keeper's bonus after a
+      clean sheet averages 0.04-0.39 with 0-2 saves and 2.3-2.6 with 6+, and the table ignored
+      saves. A defender's after a clean sheet is 0.34 without defensive contribution and 0.94
+      with it. A goal and an assist in one match come 21-25% more often than independence
+      gives, while each alone, and two goals, are right.
+  (c) 2025-26's prior season has no defensive contribution, so the harness held every rate near
+      zero all season (defenders' DC points 0.08 a fixture predicted, 0.39 actual, GW2-12).
+      Production's prior season, 2025-26, has it.
+  (d) An in-season level correction, per position and term, was tried and dropped: it barely
+      moved GW2-12, where there is least to correct from, and made 2024-25 worse.
+WHAT WAS LOOKED AT: all of that, on 2023-24, 2024-25 and 2025-26, and team goals and clean
+sheets on 2022-23. Nothing on 2026-27.
+
+THE HARNESS. The first rule's, with `inseason_prior=("dc",)` for 2025-26 (c).
+
+THE CANDIDATES. Bonus table, penalty-save rate and link are fitted leave one season out. Peer
+lines are refit once on 2025-26 under this harness and frozen, the same in all three.
+  B0  the first rule's C0.
+  B1  B0 with bonus split also by a keeper's save points (0/1/2/3+) and an outfielder's
+      defensive contribution (missed/hit), both enumerated with bonus (`bonus_extra`).
+  B2  B1 with goals and assists sharing a Poisson part of ga_link * x_goals * x_assists;
+      ga_link fitted on outfield fixtures he played 60+ so that the expected number of
+      "a goal and an assist" equals the actual (`fit_ga_link`).
+
+THE DECISION.
+  Development, 2023-24 to 2025-26.
+    1. The bar, on leave-one-season-out predictions. All of:
+       a. every season, in each of WINDOWS and over the full season: RATES, overall and by
+          position;
+       b. every full season: FIFTHS, SKILL, NOT WORSE THAN XP, PIT;
+       c. pooled: the first rule's five checks, as before, and RATES by position.
+    2. B0, B1, B2 in that order: the first that passes the bar, and whose pooled starter RPS is
+       no worse than B0's by more than TIE x B0's, is chosen. None: stop, nothing displays.
+    3. Refit the chosen one on all three seasons and save it to `models/points_dist.json`.
+
+  Confirmation, CONFIRM_SEASON, GW2 to the last final gameweek landed when it runs, run once
+  (`scripts/compare_boom_bust.py --confirm`), from our own landed results
+  (`compare_player_rates.load_this_season`); the prior is 2025-26, which has every stat.
+    SHIP           RATES overall and by position, FIFTHS, SKILL, NOT WORSE THAN XP and PIT all
+                   pass.
+    DO NOT SHIP    anything fails. Nothing displays; a rerun needs a new rule.
+
+  The tests, on starters. Intervals: 95%, bootstrap over whole gameweeks, N_BOOT, seed SEED.
+  A miss fails only when the interval is clear of the tolerance, which is the point of (a).
+    RATES        boom and bust: the interval of (actual - predicted) reaches inside
+                 +-TOL_RATE. Ten: the interval of actual / predicted reaches inside TEN_RATIO
+                 (a rare event is judged by ratio: 2% against 4% is a big miss).
+    FIFTHS       five equal groups by predicted rank, per event: each group's interval of
+                 (actual - predicted) reaches inside +-TOL_FIFTHS.
+    SKILL        boom Brier skill against the flat rate: lower bound > 0.
+    NOT WORSE THAN XP   ten and bust Brier difference against the xP-alone curve (as check 4):
+                 lower bound below MAX_WORSE, so not clearly worse.
+    PIT          each randomised PIT decile's interval reaches inside PIT_RANGE.
 """
 
 from __future__ import annotations
@@ -79,9 +145,17 @@ from collections.abc import Iterable, Sequence
 
 import numpy as np
 
+from .. import config
 from ..models import distribution as dist
 
 DEV_SEASONS = ("2023-24", "2024-25", "2025-26")
+# Second rule
+CONFIRM_SEASON = "2026-27"
+WINDOWS = (("GW2-12", 2, 12), ("GW13-25", 13, 25), ("GW26-38", 26, 38))
+TEN_RATIO = (0.8, 1.25)
+LINK_MAX = 5.0
+DC_FIRST_SEASON = "2025-26"
+INSEASON_PRIOR = {"2025-26": ("dc",)}
 HELD_OUT_SEASON = "2022-23"
 PEER_LINE_SEASON = "2025-26"
 STARTER = 0.5
@@ -100,22 +174,37 @@ POSITIONS = ("GK", "DEF", "MID", "FWD")
 
 
 # ------------------------------------------------------------------------------- fitted pieces
-def fit_bonus_table(rows: Iterable[dict], prior_weight: float = 5.0) -> dict:
+def row_extra(r: dict) -> int:
+    """The second rule's extra bonus split for one fixture row: a keeper's save points (capped
+    at 3+), an outfielder's defensive contribution hit (only in seasons that score it)."""
+    if r["position"] == "GK":
+        return min(int(r.get("saves", 0)) // config.SAVES_PER_POINT, dist.SAVE_BUCKETS - 1)
+    thr = config.DC_THRESHOLD_DEF if r["position"] == "DEF" else config.DC_THRESHOLD_MID_FWD
+    return int(str(r.get("season", "")) >= DC_FIRST_SEASON and int(r.get("dc", 0)) >= thr)
+
+
+def fit_bonus_table(rows: Iterable[dict], prior_weight: float = 5.0, extra: bool = False) -> dict:
     """{bonus_key: [P(0), P(1), P(2), P(3)]} from per-fixture rows with minutes > 0.
 
     A cell is shrunk towards its position-and-case cell with the same returns but no clean
     sheet split by `prior_weight` pseudo-rows, so a thin cell (a keeper's two goals) borrows
-    from a fatter one rather than reading noise.
+    from a fatter one rather than reading noise. With `extra` (the second rule's B1, B2), each
+    of those cells is split again by `row_extra` and shrunk towards it the same way; rows then
+    need `saves`, `dc` and `season`.
     """
+    rows = list(rows)
     counts: dict = defaultdict(lambda: np.zeros(4))
+    counts_x: dict = defaultdict(lambda: np.zeros(4))
     for r in rows:
         pos, mins = r["position"], r["minutes"]
         if pos not in POSITIONS or mins <= 0:
             continue
         full = int(mins >= 60)
         cs = int(r.get("clean_sheets", 0) > 0) if full else 0
-        key = dist.bonus_key(pos, full, r["goals_scored"], r["assists"], cs)
-        counts[key][min(max(int(r["bonus"]), 0), 3)] += 1
+        b = min(max(int(r["bonus"]), 0), 3)
+        counts[dist.bonus_key(pos, full, r["goals_scored"], r["assists"], cs)][b] += 1
+        if extra:
+            counts_x[dist.bonus_key(pos, full, r["goals_scored"], r["assists"], cs, row_extra(r))][b] += 1
     table = {}
     for pos in POSITIONS:
         for full in (0, 1):
@@ -126,8 +215,37 @@ def fit_bonus_table(rows: Iterable[dict], prior_weight: float = 5.0) -> dict:
                     parent = parent / parent.sum() if parent.sum() > 0 else np.array([1.0, 0, 0, 0])
                     for cs in (0, 1):
                         c = counts[dist.bonus_key(pos, full, g, a, cs)] + prior_weight * parent
-                        table[dist.bonus_key(pos, full, g, a, cs)] = [round(float(v), 6) for v in c / c.sum()]
+                        cell = c / c.sum()
+                        if not extra:
+                            table[dist.bonus_key(pos, full, g, a, cs)] = [round(float(v), 6) for v in cell]
+                            continue
+                        for e in range(dist.extra_buckets(pos)):
+                            key = dist.bonus_key(pos, full, g, a, cs, e)
+                            cx = counts_x[key] + prior_weight * cell
+                            table[key] = [round(float(v), 6) for v in cx / cx.sum()]
     return table
+
+
+def fit_ga_link(x_goals: np.ndarray, x_assists: np.ndarray, goals: np.ndarray,
+                assists: np.ndarray) -> float:
+    """The second rule's B2 link: the value whose expected count of fixtures with a goal AND an
+    assist equals the actual count. Means are for the fixture he played (rows where he did)."""
+    target = float(((goals >= 1) & (assists >= 1)).sum())
+    xg, xa = np.maximum(x_goals, 0.0), np.maximum(x_assists, 0.0)
+
+    def expected(c: float) -> float:
+        mu3 = np.minimum(c * xg * xa, 0.999 * np.minimum(xg, xa))
+        return float((1.0 - np.exp(-xg) - np.exp(-xa) + np.exp(-(xg + xa - mu3))).sum())
+
+    if expected(0.0) >= target:
+        return 0.0
+    if expected(LINK_MAX) <= target:
+        return LINK_MAX
+    lo, hi = 0.0, LINK_MAX
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if expected(mid) < target else (lo, mid)
+    return round((lo + hi) / 2, 4)
 
 
 def pen_save_rate(rows: Iterable[dict]) -> float:
@@ -316,3 +434,115 @@ def choose(scores: dict, c0: float, order: Sequence[str] = ("C0", "C1", "C2"), t
         if scores[cand] < scores[chosen] - tie * c0:
             chosen = cand
     return chosen
+
+
+# --------------------------------------------------------------------------- the second rule
+def ratio_of_sums_ci(blocks: np.ndarray, num: np.ndarray, den: np.ndarray) -> list:
+    """[point, low, high]: sum(num) / sum(den), with a 95% bootstrap over whole blocks."""
+    _n, (sn, sd) = _block_sums(blocks, num, den)
+    w = _resample_counts(len(sn))
+    boots = (w @ sn) / np.maximum(w @ sd, 1e-12)
+    return [float(sn.sum() / sd.sum()), float(np.percentile(boots, 2.5)),
+            float(np.percentile(boots, 97.5))]
+
+
+def _reaches(ci: list, lo: float, hi: float) -> bool:
+    """The interval [ci[1], ci[2]] reaches inside [lo, hi]."""
+    return ci[2] >= lo and ci[1] <= hi
+
+
+def _rate_cells(pred: dict, ev: dict, blocks: np.ndarray) -> dict:
+    ones = np.ones(len(blocks))
+    out = {}
+    for k in ("boom", "bust"):
+        ci = ratio_of_sums_ci(blocks, ev[k] - pred[k], ones)
+        out[k] = {"gap": ci, "pass": _reaches(ci, -TOL_RATE, TOL_RATE)}
+    ci = ratio_of_sums_ci(blocks, ev["ten"], pred["ten"])
+    out["ten"] = {"ratio": ci, "pass": _reaches(ci, *TEN_RATIO)}
+    return out
+
+
+def rates_test(pred: dict, ev: dict, pos: np.ndarray, blocks: np.ndarray) -> dict:
+    """RATES, overall and by position."""
+    out = {"all": _rate_cells(pred, ev, blocks)}
+    for p in POSITIONS:
+        m = pos == p
+        if m.any():
+            out[p] = _rate_cells({k: v[m] for k, v in pred.items()},
+                                 {k: v[m] for k, v in ev.items()}, blocks[m])
+    out["pass"] = all(c["pass"] for cells in out.values() for c in cells.values())
+    return out
+
+
+def fifths_test(pred: dict, ev: dict, blocks: np.ndarray) -> dict:
+    out = {}
+    for k in ("boom", "bust", "ten"):
+        groups = np.array_split(np.argsort(pred[k], kind="stable"), 5)
+        cells = []
+        for g in groups:
+            ci = ratio_of_sums_ci(blocks[g], ev[k][g] - pred[k][g], np.ones(len(g)))
+            cells.append({"gap": ci, "pass": _reaches(ci, -TOL_FIFTHS[k], TOL_FIFTHS[k])})
+        out[k] = cells
+    out["pass"] = all(c["pass"] for k in ("boom", "bust", "ten") for c in out[k])
+    return out
+
+
+def pit_test(cdf: np.ndarray, actual: np.ndarray, blocks: np.ndarray, seed: int = SEED) -> dict:
+    i = np.clip(actual + dist.OFFSET, 0, cdf.shape[1] - 1)
+    rows = np.arange(len(actual))
+    hi = cdf[rows, i]
+    lo = np.where(i > 0, cdf[rows, np.maximum(i - 1, 0)], 0.0)
+    u = lo + np.random.default_rng(seed).random(len(actual)) * (hi - lo)
+    d = np.minimum((u * 10).astype(int), 9)
+    ones = np.ones(len(u))
+    cells = [ratio_of_sums_ci(blocks, (d == j).astype(float), ones) for j in range(10)]
+    return {"deciles": cells, "pass": all(_reaches(c, *PIT_RANGE) for c in cells)}
+
+
+def full_tests(pmf: np.ndarray, actual: np.ndarray, xp: np.ndarray, pos: np.ndarray,
+               gw: np.ndarray, season: np.ndarray, lines: np.ndarray) -> dict:
+    """RATES, FIFTHS, SKILL, NOT WORSE THAN XP and PIT: a full season in development, and the
+    confirmation."""
+    pred, ev = event_probs(pmf, lines), events(actual, lines)
+    blocks = np.array([f"{s}:{g}" for s, g in zip(season, gw, strict=True)])
+    out = {"n": len(actual), "rates": rates_test(pred, ev, pos, blocks),
+           "fifths": fifths_test(pred, ev, blocks)}
+    sk = brier_skill_ci(pred["boom"], ev["boom"], blocks)
+    out["skill"] = {**sk, "pass": sk["ci"][0] > 0}
+    out["vs_xp"] = {}
+    for k, inc in (("ten", True), ("bust", False)):
+        d = brier_diff_ci(pred[k], xp_alone(xp, pos, gw, season, ev[k], increasing=inc), ev[k], blocks)
+        out["vs_xp"][k] = {**d, "pass": d["ci"][0] < MAX_WORSE[k]}
+    out["vs_xp"]["pass"] = all(v["pass"] for v in out["vs_xp"].values())
+    out["pit"] = pit_test(np.cumsum(pmf, axis=1), actual, blocks)
+    out["pass"] = {"rates": out["rates"]["pass"], "fifths": out["fifths"]["pass"],
+                   "skill": out["skill"]["pass"], "not worse than xp": out["vs_xp"]["pass"],
+                   "pit": out["pit"]["pass"]}
+    out["all_pass"] = all(out["pass"].values())
+    return out
+
+
+def window_rates(pmf: np.ndarray, actual: np.ndarray, pos: np.ndarray, gw: np.ndarray,
+                 season: np.ndarray, lines: np.ndarray) -> dict:
+    """RATES, overall and by position, in each of WINDOWS (development bar 1a)."""
+    pred, ev = event_probs(pmf, lines), events(actual, lines)
+    blocks = np.array([f"{s}:{g}" for s, g in zip(season, gw, strict=True)])
+    out = {}
+    for name, lo, hi in WINDOWS:
+        m = (gw >= lo) & (gw <= hi)
+        if m.any():
+            out[name] = rates_test({k: v[m] for k, v in pred.items()},
+                                   {k: v[m] for k, v in ev.items()}, pos[m], blocks[m])
+    out["pass"] = all(v["pass"] for v in out.values())
+    return out
+
+
+def choose_first_passing(passes: dict, rps_pooled: dict, order: Sequence[str] = ("B0", "B1", "B2"),
+                         tie: float = TIE) -> str | None:
+    """Second rule 2: the first in `order` that passes the bar and is not worse than the first
+    candidate's pooled RPS by more than tie x it. None if there is none."""
+    base = rps_pooled[order[0]]
+    for cand in order:
+        if passes[cand] and rps_pooled[cand] <= base * (1.0 + tie):
+            return cand
+    return None

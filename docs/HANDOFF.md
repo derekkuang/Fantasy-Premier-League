@@ -3527,3 +3527,58 @@ part by part, so it can't decide a retest. 2026-27 is the first season whose pri
 
 **Next is the owner's call:** a new rule held out on 2026-27 with the frozen fit unchanged, wait
 for more 2026-27 gameweeks first, or shelve it.
+
+## 48. Boom/bust, second rule: what really failed, the fixes, and a new test (2026-11-22)
+
+**Correction to §47.** The misconfigured prior was not the whole story. Run on its own three
+development seasons with real outcomes, the frozen first-rule fit fails the first rule's checks
+in two of three full seasons (2023-24 fifths; 2025-26 rates and fifths) and in every season's
+GW2-12. The pooled development pass hid this. A correctly set-up 2022-23 run would probably have
+failed too.
+
+**Taken apart (development seasons only; nothing on 2026-27).** Windowed gaps with intervals over
+whole gameweeks:
+
+| | GW2-12 bust gap | 10+ |
+|---|---|---|
+| 2023-24 | +0.024 [+0.013, +0.034] | under in every window |
+| 2024-25 | +0.018 [+0.004, +0.033] | under in 2 of 3 windows |
+| 2025-26 | -0.045 [-0.063, -0.026] | under in every window |
+
+- **Noise.** A team's clean sheet and goals are shared by its five or so defenders, so a short
+  window is far noisier than independent rows. Team clean sheets swing ±0.03-0.05 between
+  windows on about 250 team-matches (SE ≈ 0.027). The first rule's point tolerances and my
+  independent-draw simulation (false-fail 20% on 11 gameweeks) both understated this.
+- **A thin haul tail, the one real defect in the distribution.** 10+ predicted 3.4%, actual 4.2%.
+  Keepers 2.0% against 3.8%, midfielders and defenders about a fifth short, forwards right.
+  Causes: a keeper's bonus after a clean sheet averages 0.04-0.39 with 0-2 saves and 2.3-2.6
+  with 6+, but the table ignored saves; a defender's after a clean sheet is 0.34 without
+  defensive contribution and 0.94 with it; a goal and an assist in one match come 21-25% more
+  often than independence gives, while goals, assists and two-goal games are each right.
+- **2025-26 is a harness artifact.** Its prior season has no defensive-contribution stat, so the
+  k=3 blend held every rate near zero all season (defenders' DC points 0.08 a fixture predicted,
+  0.39 actual, GW2-12). Production's prior season, 2025-26, has the stat, so this cannot happen
+  live in 2026-27.
+- **Season drift, mostly unfixable.** 2023-24's odds under-predicted goals (the stoppage-time
+  season), so clean sheets were too high early. An in-season level correction per position and
+  term was tried: it barely moved GW2-12, where there is least to correct from, and made 2024-25
+  worse. Dropped.
+- **Keeper xP (E5) shows here too.** Harness keeper xP runs 0.25-0.36 a fixture above actual in
+  every window, all from save points: production still pays saves / 3 without FPL's rounding.
+  The distribution already rounds down, so its keeper mean sits below xP. That gap must close
+  (ship E5) before the distribution can display next to xP.
+
+**The second rule** (`eval/boom_bust.py`, committed before any run of it):
+- **Harness:** 2025-26 takes defensive contribution's prior from this season's position rate to
+  date (`validate_xp(inseason_prior=)`).
+- **Candidates**, fitted leave one season out:
+  - B0, as built;
+  - B1, bonus also split by keeper save points and outfield DC, both enumerated with bonus;
+  - B2, B1 plus a shared goal-assist part, fitted to the actual count of goal-and-assist games.
+- **Development bar:** the rates (overall and by position) in every season's windows and full
+  season, judged by gameweek-block intervals that must reach inside the tolerance (boom and bust
+  ±0.02; 10+ ratio 0.8-1.25); per full season, fifths, skill, not-worse-than-xP and PIT in the
+  same interval form; pooled, the first rule's five checks plus the rates by position.
+- **Choice:** the first of B0, B1, B2 that passes with RPS within the tie.
+- **Confirmation:** 2026-27 GW2 to the last landed final gameweek (GW10 today), from our own
+  landed results, run once.
