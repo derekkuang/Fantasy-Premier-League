@@ -3674,3 +3674,13 @@ against a reference from earlier seasons: an unstable label, rightly out.
 high ceiling ships for midfielders and forwards if its lift over them is above zero. Nothing
 displays until then, and nothing is built for display yet. The same week the cards confirmation
 (E3/E4) runs.
+
+**Data side built the same day (`fde56eb`), nothing served.** `compute_xp_records(dist_sink=…)`
+collects each fixture's distribution inputs and `gw.attach_outlook` stores `score_outlook` =
+`{lo, hi, high_ceiling}` on each expected starter's records (`p_play` ≥ 0.5; one outlook over a
+double gameweek), with a summary in `meta.score_outlook`. The API projection leaves the field out,
+so nothing reaches the site; a failure is reported in the meta and never blocks a precompute
+(`config.OUTLOOK_COMPUTE` turns it off). GW12 built locally: 313 starters in 0.08 s; midfielders
+37% and forwards 43% labelled high ceiling. The bottom of a starter's range is nearly always 1, so
+a display should lead with the top end. GW12 is unplayed and nothing on 2026-27 is scored against
+results before `--confirm3`. Plan and display design: `docs/BOOM_BUST.md`.
