@@ -3474,3 +3474,56 @@ run live: the first gameweek with a key must be read by hand before the section 
 phone 390 and desktop 1440, dark and light, no overflow, no glued words; the gameweek arrows, the
 sort, the strip's anchors, a set-piece chip opening the sheet, the 308 redirect, and both empty
 states (a later gameweek; a model-priced match with no comparison).
+
+## 47. Boom, bust and score range: development passed, the held-out run failed, and the run was set up wrong (2026-11-21)
+
+The plan is `docs/BOOM_BUST.md`. `models/distribution.py` turns a player's xP terms into the
+probability of every points total by enumeration over the minutes cases; its mean is xP's
+(exact for goals, assists, clean sheets, bonus and DC; within 0.01 for cards and conceded;
+keepers sit lower because FPL rounds saves down, E5). The rule was committed before any run
+(`812f098`, `fpledge/eval/boom_bust.py`).
+
+**Development, 2023-26, leaving one season out: C0 (as built) chosen and every check passed.**
+Pooled starter RPS: C0 1.32129, C1 (negative binomial) 1.32122, inside the tie; C2 (CDF map)
+1.32317. On 33,681 starter-gameweeks: boom 0.170 predicted vs 0.173 actual, bust 0.714 vs 0.708,
+10+ 0.034 vs 0.042; largest fifths gap 0.019; boom skill against a flat rate +0.0225 [+0.0176,
++0.0271]; 10+ and bust both beat the best xP-only curve; PIT deciles 0.097-0.107. The fit was
+frozen in `models/points_dist.json` (`bae9eb3`).
+
+Season by season (reported, deciding nothing), 2025-26 missed the bust rate (0.697 vs 0.662) and
+2023-24 and 2025-26 each missed a fifths check. A pooled pass can hide single seasons that fail.
+
+**Held out on 2022-23, run once: DO NOT SHIP.** Checks 1, 2, 4 and 5 failed: boom 0.179 vs 0.222,
+bust 0.734 vs 0.699, 10+ 0.027 vs 0.045, top PIT decile 0.143. Boom skill passed (+0.0439).
+The rule stands: nothing displays.
+
+**The run was misconfigured, and that is most of the failure.** `compare_boom_bust.py` copied
+production's k=3 rate blend from `compare_start_model.py`, whose held-out season is 2026-27. On
+2022-23 the prior season is 2021-22, when FPL published no xG: every player's prior xG/90 is
+0.000. The earlier 2022-23 held-outs (keeper saves, cards and assists) knew this and ran
+`use_prior=False`; this one did not. So in 2022-23 every attacker's rates were dragged towards
+zero: xP for midfielders 2.22 against 2.63 actual, forwards 2.25 against 2.68. By part of the
+season (diagnosis after the verdict, deciding nothing):
+
+| Gameweeks | MID/FWD xP vs actual | boom | bust | 10+ | PIT first/last decile |
+|---|---|---|---|---|---|
+| 2-12 | 1.69 vs 2.56 | 0.164 / 0.261 | 0.785 / 0.707 | 0.001 / 0.038 | 0.133 / 0.190 |
+| 13-25 | 2.26 vs 2.59 | 0.183 / 0.225 | 0.733 / 0.693 | 0.029 / 0.045 | 0.110 / 0.142 |
+| 26-38 | 2.58 vs 2.76 | 0.186 / 0.189 | 0.696 / 0.701 | 0.044 / 0.051 | 0.108 / 0.106 |
+
+The misses shrink as the zero prior fades. 2025-26's bust miss in development has the same
+shape: its prior season had no defensive-contribution stat (§42).
+
+**What is spent.** 2022-23 is spent for this question, and its outcomes have now been looked at
+part by part, so it can't decide a retest. 2026-27 is the first season whose prior has every stat
+(xG and DC both exist in 2025-26), and it has not been used for this question.
+
+**Lessons.**
+- Any 2022-23 run must pass `prior_rates=None`: its prior season has no xG.
+- A season whose prior lacks a stat is not a calibration test, only a comparison between
+  variants, because the bias cancels in comparisons and not in calibration.
+- Check the harness settings of a held-out run against the season's data, not against the last
+  script's.
+
+**Next is the owner's call:** a new rule held out on 2026-27 with the frozen fit unchanged, wait
+for more 2026-27 gameweeks first, or shelve it.

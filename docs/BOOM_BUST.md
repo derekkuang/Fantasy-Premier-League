@@ -1,6 +1,8 @@
 # Boom, bust and score range — the plan
 
-Started 2026-11-20, decisions settled 2026-11-21. Every player gets three new numbers next to his
+Started 2026-11-20, decisions settled 2026-11-21. **Status (2026-11-21): development passed; the
+held-out run on 2022-23 said DO NOT SHIP, and that run was misconfigured (HANDOFF §47). Nothing
+displays. A retest on 2026-27 is the owner's call.** Every player gets three new numbers next to his
 xP: a **score range**, a **boom chance** and a **bust chance**. ESPN Fantasy Football shows
 something like this; ours is built from the model we already have and is checked before it shows.
 
@@ -145,7 +147,8 @@ season confirms once.
 
 - [x] Write `fpledge/models/distribution.py` (`fixture_pmf`, `gameweek_pmf`) and
       `fpledge/eval/boom_bust.py`, and commit the rule below **before any run**.
-- [ ] **Development: 2023-24, 2024-25, 2025-26.** Fit the bonus table (leave one season out when
+- [x] **Development: 2023-24, 2024-25, 2025-26.** Ran 2026-11-21: C0 chosen, all five checks
+      passed pooled; fit frozen in `models/points_dist.json`. Plan as written: Fit the bonus table (leave one season out when
       scoring). Fit the tail fix from these candidates:
   - **C0:** as built, plus penalty saves.
   - **C1:** C0 with gamma-mixed attacking rates (negative binomial goals and assists), one size
@@ -159,7 +162,11 @@ season confirms once.
       actual points against xP. Fit it on DC-era outcomes (2025-26), because points before
       defensive contribution are lower. The held-out check tests calibration at whatever lines
       are given, so the season used to fit the curve does not affect its validity.
-- [ ] **Held out: 2022-23, run once.** It is unused for this question; E1 and E3/E4 used it for
+- [x] **Held out: 2022-23, run once: DO NOT SHIP** (4 of 5 checks failed). The run kept
+      production's k=3 rate blend, but 2022-23's prior season has no xG, so attackers were
+      under-projected by about 0.4 a game, worst early in the season. The earlier 2022-23 tests
+      ran without priors for this reason; this one should have. HANDOFF §47 has the numbers.
+      Plan as written: It is unused for this question; E1 and E3/E4 used it for
       different ones. Caveat: 2022-23 has no defensive contribution, so that part is tested only
       in development.
 - [x] **Pass rule**, committed in `fpledge/eval/boom_bust.py` before any run (2026-11-21). On
@@ -174,6 +181,11 @@ season confirms once.
 
   **SHIP** if all pass. Otherwise **DO NOT SHIP**: nothing displays, and a rerun needs a new rule.
   Run with `python scripts/compare_boom_bust.py`, then `--held-out` once.
+
+### Phase 1b — retest (owner's call, not started)
+- [ ] A new rule, committed before any run: the frozen `points_dist.json` unchanged, held out on
+      2026-27 from GW2 to the last final gameweek. It is the first season whose prior has every
+      stat. Same five checks, or wider tolerances for a shorter sample, decided before the run.
 
 ### Phase 2 — backend (after SHIP)
 - [ ] `xp_table.compute_xp_records` adds `dist` to each record: `pmf` (points −3 to 25, 4 dp),
