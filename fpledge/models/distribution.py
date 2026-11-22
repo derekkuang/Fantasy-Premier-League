@@ -123,6 +123,9 @@ class DistParams:
     # ga_link * x_goals * x_assists, which leaves each one's own distribution unchanged.
     bonus_extra: bool = False
     ga_link: float = 0.0
+    # Third rule: per position, the line of the model's own boom and bust chances on xP within
+    # each peer band, and the cuts for "high ceiling" and "steady" (`labels`).
+    label_ref: dict = field(default_factory=dict)
     candidate: str = "C0"
     trained_on: list = field(default_factory=list)
 
@@ -433,6 +436,33 @@ def boom_line(position: str, xp: float, params: DistParams) -> int | None:
         if xp <= upper:
             return int(line)
     return int(bands[-1][1])
+
+
+def peer_band(position: str, xp: float, params: DistParams) -> int | None:
+    """Index of the peer band his xP falls in (the bands of `boom_line`)."""
+    bands = params.boom_lines.get(position)
+    if not bands:
+        return None
+    for i, (upper, _line) in enumerate(bands):
+        if xp <= upper:
+            return i
+    return len(bands) - 1
+
+
+def labels(position: str, xp: float, p_boom: float | None, p_bust: float,
+           params: DistParams) -> dict:
+    """Third rule: "high ceiling" and "steady", against same-position players at a similar xP.
+
+    His chance minus what the model gives a player of his position at his xP (a line on xP within
+    his peer band, `label_ref`), against the frozen cuts. No label without a reference."""
+    ref = params.label_ref.get(position)
+    band = peer_band(position, xp, params)
+    if ref is None or band is None or p_boom is None:
+        return {"high_ceiling": False, "steady": False}
+    a, b = ref["boom"][band]
+    c, d = ref["bust"][band]
+    return {"high_ceiling": bool(p_boom - (a + b * xp) >= ref["cut_ceiling"]),
+            "steady": bool(p_bust - (c + d * xp) <= ref["cut_steady"])}
 
 
 def summarise(pmf: np.ndarray, position: str, xp: float, p_no_play: float,

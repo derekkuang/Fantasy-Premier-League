@@ -158,3 +158,118 @@ def test_choose_first_passing():
     assert bb.choose_first_passing({"B0": False, "B1": False, "B2": False}, rps) is None
     worse = {"B0": 1.0, "B1": 1.01, "B2": 0.99}
     assert bb.choose_first_passing({"B0": False, "B1": True, "B2": True}, worse) == "B2"
+
+
+# ---------------------------------------------------------------------------- the third rule
+def test_score_range_matches_the_per_player_quantile():
+    pmf, *_ = _synthetic(n=300)
+    lo, hi = bb.score_range(pmf)
+    for i in range(0, 300, 37):
+        assert lo[i] == d.quantile(pmf[i], 0.10) and hi[i] == d.quantile(pmf[i], 0.90)
+    pred = bb.range_probs(pmf, lo, hi)
+    assert np.all(pred["below"] <= 0.10 + 1e-9) and np.all(pred["above"] <= 0.10 + 1e-9)
+    assert np.allclose(pred["below"] + pred["inside"] + pred["above"], 1.0)
+
+
+def test_range_test_passes_calibrated_and_fails_shifted():
+    pmf, actual, _xp, pos, gw, season = _synthetic(n=12000)
+    blocks = np.array([f"{s}:{g}" for s, g in zip(season, gw, strict=True)])
+    ok = bb.range_test(pmf, actual, pos, blocks)
+    assert all(ok["pass"].values())
+    bad = bb.range_test(pmf, actual + 3, pos, blocks)
+    assert not any(bad["pass"].values())
+    assert bad["all"]["above"]["gap"][0] > bb.TOL_RANGE
+
+
+def test_peer_bands_agree_with_the_per_player_band():
+    lines = {"MID": [[2.0, 5], [4.0, 7], [6.0, 9]]}
+    params = d.DistParams(bonus_table={}, boom_lines=lines)
+    xp = np.array([1.0, 2.0, 2.01, 5.0, 8.0, 1.0])
+    pos = np.array(["MID"] * 5 + ["DEF"])
+    got = bb.peer_bands(xp, pos, lines)
+    assert got.tolist() == [0, 0, 1, 2, 2, -1]
+    assert [d.peer_band("MID", x, params) for x in xp[:5]] == got[:5].tolist()
+
+
+def _label_rows(n=9000, seed=3):
+    """Defenders in one band; half have a fatter top (a 'shape' term) at the same xP."""
+    rng = np.random.default_rng(seed)
+    xp = rng.uniform(2.0, 6.0, n)
+    shape = rng.random(n) < 0.5
+    p_boom = 0.05 + 0.03 * xp + np.where(shape, 0.06, 0.0) + rng.normal(0, 0.008, n)
+    p_bust = 0.80 - 0.06 * xp + np.where(shape, 0.03, -0.03) + rng.normal(0, 0.008, n)
+    pos = np.array(["DEF"] * n)
+    band = np.zeros(n, dtype=int)
+    return xp, pos, band, p_boom, p_bust, shape, rng
+
+
+def test_labels_are_relative_to_xp_and_take_a_third():
+    xp, pos, band, p_boom, p_bust, shape, _rng = _label_rows()
+    ref = bb.fit_label_ref(p_boom, p_bust, xp, pos, band, {"DEF": 1})
+    flags = bb.apply_labels(ref, p_boom, p_bust, xp, pos, band)
+    assert flags["ceiling"].mean() == pytest.approx(1 / 3, abs=0.03)
+    assert flags["steady"].mean() == pytest.approx(1 / 3, abs=0.03)
+    # the label follows shape, not xP: high ceiling only among the fat-topped half
+    assert flags["ceiling"][~shape].mean() < 0.05 and flags["steady"][shape].mean() < 0.05
+    assert abs(np.corrcoef(xp, flags["ceiling"])[0, 1]) < 0.05
+    params = d.DistParams(bonus_table={}, boom_lines={"DEF": [[99.0, 6]]}, label_ref=ref)
+    for i in range(0, 9000, 997):
+        one = d.labels("DEF", xp[i], p_boom[i], p_bust[i], params)
+        assert one == {"high_ceiling": bool(flags["ceiling"][i]), "steady": bool(flags["steady"][i])}
+    assert d.labels("GK", 3.0, 0.2, 0.5, params) == {"high_ceiling": False, "steady": False}
+
+
+def test_lift_finds_a_real_label_and_not_a_random_one():
+    xp, pos, band, p_boom, p_bust, _shape, rng = _label_rows()
+    n = len(xp)
+    boom = (rng.random(n) < p_boom).astype(float)
+    bust = (rng.random(n) < p_bust).astype(float)
+    ref = bb.fit_label_ref(p_boom, p_bust, xp, pos, band, {"DEF": 1})
+    flags = bb.apply_labels(ref, p_boom, p_bust, xp, pos, band)
+    gw = rng.integers(2, 39, n)
+    season = np.array(["s"] * n)
+    blocks = np.array([f"s:{g}" for g in gw])
+    pred, ev = {"boom": p_boom, "bust": p_bust}, {"boom": boom, "bust": bust}
+    real = bb.labels_test(pred, ev, flags, xp, pos, band, season, blocks)
+    assert real["ceiling"]["pass"] and real["ceiling"]["lift"][1] > 0
+    assert real["steady"]["pass"] and real["steady"]["lift"][2] < 0
+    # labelled sit +0.03 above their band's line, the rest about -0.015: a lift near 0.045
+    assert real["ceiling"]["predicted"][0] == pytest.approx(0.045, abs=0.01)
+    noise = {"ceiling": rng.random(n) < 1 / 3, "steady": rng.random(n) < 1 / 3}
+    null = bb.labels_test(pred, ev, noise, xp, pos, band, season, blocks)
+    assert null["ceiling"]["lift"][1] < 0 < null["ceiling"]["lift"][2]
+    assert null["steady"]["lift"][1] < 0 < null["steady"]["lift"][2]
+    assert not null["ceiling"]["pass"] and not null["steady"]["pass"]
+    assert not bb.labels_test(pred, ev, flags, xp, pos, band, season, blocks, ("MID",))["ceiling"]["pass"]
+
+
+def _cells(range_pass, ceiling=True, steady=True):
+    lab = {"ceiling": {"pass": ceiling}, "steady": {"pass": steady}}
+    return {"range": {"pass": range_pass}, "labels": lab}
+
+
+def test_third_development_decides_each_claim_on_its_own():
+    good = {p: True for p in bb.POSITIONS}
+    no_gk = {**good, "GK": False}
+    per = {"a": {"full": _cells(good), "GW2-18": _cells(no_gk)},
+           "b": {"full": _cells(good), "GW2-18": _cells(good, steady=False)}}
+    pooled_labels = {p: {"ceiling": {"pass": p != "FWD"}, "steady": {"pass": True}}
+                     for p in bb.LABEL_POSITIONS}
+    dec = bb.third_development(per, {"pass": good}, pooled_labels)
+    assert dec["range"] == ["DEF", "MID", "FWD"]
+    assert dec["ceiling"] == ["DEF", "MID"]
+    assert dec["steady"] == [] and dec["any"]
+    nothing = bb.third_development({"a": {"full": _cells({p: False for p in bb.POSITIONS},
+                                                        False, False)}},
+                                   {"pass": good}, pooled_labels)
+    assert not nothing["any"]
+
+
+def test_third_verdict_ships_only_what_passed_both():
+    dev = {"range": ["DEF", "MID"], "ceiling": ["MID"], "steady": []}
+    rng = {"pass": {"GK": True, "DEF": False, "MID": True, "FWD": True}}
+    labs = {"ceiling": {"ceiling": {"pass": True}, "steady": {"pass": False}}}
+    ship = bb.third_verdict(dev, rng, labs)
+    assert ship == {"range": ["MID"], "ceiling": ["MID"], "steady": [], "any": True}
+    none = bb.third_verdict(dev, {"pass": {}}, {"ceiling": {"ceiling": {"pass": False}}})
+    assert not none["any"]

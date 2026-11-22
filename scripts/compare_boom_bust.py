@@ -5,6 +5,8 @@ Usage: python scripts/compare_boom_bust.py              first rule: development 
        python scripts/compare_boom_bust.py --held-out   first rule: 2022-23, once (spent)
        python scripts/compare_boom_bust.py --v2         second rule: development, 2023-24 to 2025-26
        python scripts/compare_boom_bust.py --confirm    second rule: 2026-27 with the saved fit; once only
+       python scripts/compare_boom_bust.py --v3         third rule: development, 2023-24 to 2025-26
+       python scripts/compare_boom_bust.py --confirm3   third rule: 2026-27 GW2-18, once, after GW18
 
 Offline apart from public data fetches. Changes nothing in production: the site reads none of
 this until the distribution is wired in by hand (docs/BOOM_BUST.md, Phase 2).
@@ -39,6 +41,8 @@ DEV_OUT = config.DATA_DIR / "eval" / "boom_bust_dev.json"
 HELD_OUT_OUT = config.DATA_DIR / "eval" / "boom_bust_held_out.json"
 V2_DEV_OUT = config.DATA_DIR / "eval" / "boom_bust_v2_dev.json"
 V2_CONFIRM_OUT = config.DATA_DIR / "eval" / "boom_bust_v2_confirm.json"
+V3_DEV_OUT = config.DATA_DIR / "eval" / "boom_bust_v3_dev.json"
+V3_CONFIRM_OUT = config.DATA_DIR / "eval" / "boom_bust_v3_confirm.json"
 RAW_KEYS = ("position", "minutes", "goals_scored", "assists", "clean_sheets", "bonus",
             "penalties_saved", "saves", "dc")
 
@@ -292,7 +296,7 @@ def held_out() -> None:
 
 
 # ================================================================================ second rule
-def _harness2(spec) -> tuple[str, list, list, list]:
+def _harness2(spec, save_points_mode: str = "linear") -> tuple[str, list, list, list]:
     """The second rule's harness: the first's, with `inseason_prior` where the prior season
     lacks a stat (2025-26's defensive contribution). `spec` "this" is 2026-27 from our landed
     results. Also returns per-fixture rows for the bonus table and for the goal-assist link."""
@@ -319,7 +323,7 @@ def _harness2(spec) -> tuple[str, list, list, list]:
         saves_per_goal=config.SAVES_PER_EXPECTED_GOAL, dc_mode="by_case", dc_size=config.DC_NB_SIZE,
         card_k=float("inf"), card_prior=ca.card_prior(data["previous"]),
         assist_scale=config.ASSIST_SCALE, context_sink=sink, return_records=True,
-        inseason_prior=bb.INSEASON_PRIOR.get(season, ()))
+        inseason_prior=bb.INSEASON_PRIOR.get(season, ()), save_points_mode=save_points_mode)
     rows = []
     for gw, el, xp, _fpl, actual, pos, minutes in records:
         inp = inputs.get((gw, el))
@@ -472,12 +476,185 @@ def confirm_v2() -> None:
     print(f"\nVERDICT: {verdict}\nwrote {V2_CONFIRM_OUT}")
 
 
+def _harness3(spec) -> tuple[str, list, list, list]:
+    """The third rule's harness: the second's, with keeper save points rounded per match (E5)."""
+    return _harness2(spec, save_points_mode=bb.SAVE_POINTS3)
+
+
+def _third_rows(a: dict, pmf: np.ndarray, params: dist.DistParams) -> dict:
+    """Starters with everything the third rule's tests need."""
+    pmf_s, act, xp, pos, gw, season, ln = _starters(a, pmf, params)
+    return {"pmf": pmf_s, "actual": act, "xp": xp, "pos": pos, "gw": gw, "season": season,
+            "pred": bb.event_probs(pmf_s, ln), "ev": bb.events(act, ln),
+            "band": bb.peer_bands(xp, pos, params.boom_lines),
+            "blocks": np.array([f"{s}:{g}" for s, g in zip(season, gw, strict=True)])}
+
+
+def _sub(t: dict, m: np.ndarray) -> dict:
+    out = {}
+    for k, v in t.items():
+        out[k] = {kk: vv[m] for kk, vv in v.items()} if isinstance(v, dict) else v[m]
+    return out
+
+
+def _cat(parts: list[dict]) -> dict:
+    out = {}
+    for k, v in parts[0].items():
+        out[k] = ({kk: np.concatenate([p[k][kk] for p in parts]) for kk in v} if isinstance(v, dict)
+                  else np.concatenate([p[k] for p in parts]))
+    return out
+
+
+def _ref(params: dist.DistParams, t: dict) -> dict:
+    n_bands = {p: len(b) for p, b in params.boom_lines.items()}
+    return bb.fit_label_ref(t["pred"]["boom"], t["pred"]["bust"], t["xp"].astype(float), t["pos"],
+                            t["band"], n_bands)
+
+
+def _range_tests(t: dict) -> dict:
+    return bb.range_test(t["pmf"], t["actual"], t["pos"], t["blocks"])
+
+
+def _labels_tests(t: dict, positions=bb.LABEL_POSITIONS) -> dict:
+    return bb.labels_test(t["pred"], t["ev"], {"ceiling": t["ceiling"], "steady": t["steady"]},
+                          t["xp"].astype(float), t["pos"], t["band"], t["season"], t["blocks"],
+                          positions)
+
+
+def _say3(label: str, rng: dict, lab: dict) -> None:
+    bits = []
+    for p in bb.POSITIONS:
+        if p in rng:
+            k, worst = max(rng[p].items(), key=lambda kv: abs(kv[1]["gap"][0]))
+            bits.append(f"{p} {'ok' if rng['pass'][p] else 'FAIL'} (worst {k} {worst['gap'][0]:+.3f} "
+                        f"[{worst['gap'][1]:+.3f},{worst['gap'][2]:+.3f}])")
+    print(f"  {label}: range " + "  ".join(bits))
+    for name, r in lab.items():
+        if r["lift"] is None:
+            print(f"     {name}: cannot be computed (share {r['share']:.2f})")
+            continue
+        print(f"     {name}: lift {r['lift'][0]:+.4f} [{r['lift'][1]:+.4f},{r['lift'][2]:+.4f}]  "
+              f"model's own {r['predicted'][0]:+.4f}  labelled {r['share']:.2f} of {r['n']}  "
+              f"{'pass' if r['pass'] else 'FAIL'}")
+
+
+def development_v3() -> None:
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        loaded = list(pool.map(_harness3, DEV))
+    seasons = [s for s, *_ in loaded]
+    rows = {s: r for s, r, _raw, _l in loaded}
+    raw = {s: rr for s, _r, rr, _l in loaded}
+    links = {s: lk for s, _r, _rr, lk in loaded}
+    arr = {s: _arrays(r) for s, r in rows.items()}
+
+    pl = arr[bb.PEER_LINE_SEASON]
+    st = pl["p_play"] >= bb.STARTER
+    lines = bb.fit_peer_lines(pl["xp"][st].astype(float), pl["pos"][st], pl["actual"][st])
+    print("peer lines (2025-26, third-rule harness): " + "; ".join(
+        f"{p} " + " ".join(f"<={u:.2f}:{v}+" for u, v in b) for p, b in lines.items()))
+
+    fits = {s: _fit("B1", [x for o in seasons if o != s for x in raw[o]],
+                    [x for o in seasons if o != s for x in links[o]], lines,
+                    [o for o in seasons if o != s]) for s in seasons}
+    keys = [(f, s) for f in seasons for s in seasons]          # (fold, season scored)
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        pmfs = dict(zip(keys, pool.map(_pmfs, [(rows[s], fits[f].to_json()) for f, s in keys]),
+                        strict=True))
+
+    per_season, parts = {}, []
+    for s in seasons:
+        ref = _ref(fits[s], _cat([_third_rows(arr[o], pmfs[(s, o)], fits[s])
+                                  for o in seasons if o != s]))
+        t = _third_rows(arr[s], pmfs[(s, s)], fits[s])
+        flags = bb.apply_labels(ref, t["pred"]["boom"], t["pred"]["bust"], t["xp"].astype(float),
+                                t["pos"], t["band"])
+        t["ceiling"], t["steady"] = flags["ceiling"], flags["steady"]
+        parts.append(t)
+        per_season[s] = {}
+        for name, lo, hi in bb.WINDOWS3:
+            tw = _sub(t, (t["gw"] >= lo) & (t["gw"] <= hi))
+            per_season[s][name] = {"range": _range_tests(tw), "labels": _labels_tests(tw)}
+            _say3(f"{s} {name}", per_season[s][name]["range"], per_season[s][name]["labels"])
+
+    pooled = _cat(parts)
+    pooled_range = _range_tests(pooled)
+    pooled_labels = {p: _labels_tests(pooled, (p,)) for p in bb.LABEL_POSITIONS}
+    _say3("pooled", pooled_range, _labels_tests(pooled))
+    for p, r in pooled_labels.items():
+        _say3(f"pooled {p}", {"pass": {}}, r)
+    decision = bb.third_development(per_season, pooled_range, pooled_labels)
+    print(f"\ndevelopment decision: range {decision['range']}  high ceiling {decision['ceiling']}  "
+          f"steady {decision['steady']}")
+
+    out = {"decision": decision, "per_season": per_season, "pooled_range": pooled_range,
+           "pooled_labels": pooled_labels, "boom_lines": lines}
+    if decision["any"]:
+        final = _fit("B1", [x for s in seasons for x in raw[s]],
+                     [x for s in seasons for x in links[s]], lines, seasons)
+        with ProcessPoolExecutor(max_workers=3) as pool:
+            fin = list(pool.map(_pmfs, [(rows[s], final.to_json()) for s in seasons]))
+        final.label_ref = _ref(final, _cat([_third_rows(arr[s], p, final)
+                                             for s, p in zip(seasons, fin, strict=True)]))
+        final.candidate = "B1"
+        dist.PARAMS_PATH.write_text(json.dumps(final.to_json(), indent=1) + "\n")
+        print(f"refit B1 on {seasons} with the label reference, wrote {dist.PARAMS_PATH}")
+    else:
+        print("nothing passed: nothing displays, boom/bust closes.")
+    V3_DEV_OUT.parent.mkdir(parents=True, exist_ok=True)
+    V3_DEV_OUT.write_text(json.dumps(out, indent=2, default=str))
+    print(f"wrote {V3_DEV_OUT}")
+
+
+def confirm_v3() -> None:
+    if V3_CONFIRM_OUT.exists():
+        raise SystemExit(f"{V3_CONFIRM_OUT} exists, so this test has been run. See the third rule in "
+                         "fpledge/eval/boom_bust.py: a rerun needs a new rule.")
+    if not V3_DEV_OUT.exists():
+        raise SystemExit("third-rule development has not run.")
+    dev = json.loads(V3_DEV_OUT.read_text())["decision"]
+    if not dev["any"]:
+        raise SystemExit("nothing passed third-rule development: nothing displays.")
+    params = dist.load()
+    if (dev["ceiling"] or dev["steady"]) and not params.label_ref:
+        raise SystemExit(f"{dist.PARAMS_PATH} has no label reference: rerun --v3's refit step.")
+    season, rows, _raw, _l = _harness3("this")
+    if season != bb.CONFIRM_SEASON:
+        raise SystemExit(f"expected {bb.CONFIRM_SEASON}, loaded {season}")
+    lo, hi = bb.CONFIRM3_GWS
+    if max(r["gw"] for r in rows) < hi:
+        raise SystemExit(f"landed results stop before GW{hi}; the rule waits for it to be final.")
+    rows = [r for r in rows if lo <= r["gw"] <= hi]
+    a = _arrays(rows)
+    t = _third_rows(a, _pmfs((rows, params.to_json())), params)
+    flags = bb.apply_labels(params.label_ref, t["pred"]["boom"], t["pred"]["bust"],
+                            t["xp"].astype(float), t["pos"], t["band"])
+    t["ceiling"], t["steady"] = flags["ceiling"], flags["steady"]
+    rng = _range_tests(t)
+    labs = {name: _labels_tests(t, dev[name]) for name in ("ceiling", "steady") if dev[name]}
+    by_pos = {p: _labels_tests(t, (p,)) for p in bb.LABEL_POSITIONS}
+    ship = bb.third_verdict(dev, rng, labs)
+    print(f"confirmation {season} GW{lo}-{hi}, B1 fit on {params.trained_on}")
+    _say3(season, rng, {n: r[n] for n, r in labs.items()})
+    for p, r in by_pos.items():
+        _say3(f"{p}, reported", {"pass": {}}, r)
+    print(f"\nSHIPS: range {ship['range']}  high ceiling {ship['ceiling']}  steady {ship['steady']}"
+          + ("" if ship["any"] else "  -- nothing: boom/bust closes"))
+    V3_CONFIRM_OUT.write_text(json.dumps({"range": rng, "labels": labs, "by_position": by_pos,
+                                          "development": dev, "ships": ship,
+                                          "gameweeks": [lo, hi]}, indent=2, default=str))
+    print(f"wrote {V3_CONFIRM_OUT}")
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if "--held-out" in args:
         held_out()
     elif "--v2" in args:
         development_v2()
+    elif "--v3" in args:
+        development_v3()
+    elif "--confirm3" in args:
+        confirm_v3()
     elif "--confirm" in args:
         confirm_v2()
     else:

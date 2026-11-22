@@ -1,5 +1,7 @@
 """The points distribution (models/distribution.py): a proper pmf whose mean is xP's."""
 
+import json
+
 import numpy as np
 import pytest
 
@@ -222,3 +224,13 @@ def test_second_rule_params_round_trip(tmp_path):
     assert q.bonus_extra and q.ga_link == 0.3 and q.candidate == "B2"
     old = d.DistParams.from_json({"bonus_table": {}})                 # a first-rule file still loads
     assert not old.bonus_extra and old.ga_link == 0.0
+
+
+def test_params_round_trip_with_a_label_reference():
+    ref = {"DEF": {"boom": [[0.1, 0.02]], "bust": [[0.8, -0.05]], "cut_ceiling": 0.03,
+                   "cut_steady": -0.04}}
+    p = d.DistParams(bonus_table=_table(), boom_lines={"DEF": [[9.0, 6]]}, label_ref=ref)
+    back = d.DistParams.from_json(json.loads(json.dumps(p.to_json())))
+    assert back.label_ref == ref
+    assert d.labels("DEF", 3.0, 0.2, 0.5, back) == {"high_ceiling": True, "steady": True}
+    assert d.labels("DEF", 3.0, 0.1, 0.7, back) == {"high_ceiling": False, "steady": False}

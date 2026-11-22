@@ -136,6 +136,78 @@ THE DECISION.
     NOT WORSE THAN XP   ten and bust Brier difference against the xP-alone curve (as check 4):
                  lower bound below MAX_WORSE, so not clearly worse.
     PIT          each randomised PIT decile's interval reaches inside PIT_RANGE.
+
+RESULT OF THE SECOND RULE: development failed for every candidate; nothing displays (HANDOFF §48).
+
+-----------------------------------------------------------------------------------------------
+THE THIRD RULE, WRITTEN 2026-11-22, AFTER THE SECOND FAILED AND BEFORE ANY RUN OF IT.
+
+WHY. The second rule's B1 failed only RATES: defenders' bust in 2023-24 (full season and GW2-12)
+and in 2024-25 GW2-12, and keepers' 10+ in 2025-26 GW13-25. It passed FIFTHS, SKILL, NOT WORSE
+THAN XP and PIT in every development season. The defender misses follow the market's clean-sheet
+level (HANDOFF §49): in 2023-24 goals ran above the closing line until about GW26, an error every
+model fed by closing odds carries and no change to the formula removes. A displayed percentage
+carries it. A range is less exposed (a clean sheet that does not come moves a defender from 6
+points to 2, usually both inside his range), and a comparison between players of one position at
+a similar xP hardly at all, since they share the level. So this rule changes what would display,
+not the bar for the same claim: no percentage is shown anywhere, and each thing that is shown is
+tested as the claim it makes.
+
+WHAT WAS LOOKED AT: everything in the second rule and its results, including B1's PIT deciles per
+season (first decile 0.118, 0.100, 0.099; last 0.099, 0.107, 0.106), and §49's clean-sheet and
+keeper-save analysis. Never computed on any season: the range's coverage, any label, any lift.
+Nothing of the distribution on 2026-27.
+
+WHAT WOULD DISPLAY, per player and gameweek.
+  RANGE    "likely lo to hi": lo and hi his RANGE_Q quantiles (`dist.quantile`).
+  LABELS   defenders, midfielders and forwards. "High ceiling": his boom chance (points at or
+           above the peer line, as before) well above that of same-position players at a similar
+           xP. "Steady": his bust chance (2 points or fewer) well below theirs. A player may carry
+           both or neither. Keepers get none: their haul tail is still short (pooled 10+ ratio
+           1.40 in the second rule).
+  No boom, bust or 10+ percentage: not on the player sheet, the Players table or the captain view.
+
+THE DISTRIBUTION. B1, fitted as in the second rule: bonus table (with saves and defensive
+contribution) and penalty-save rate leave one season out; peer lines refit once on 2025-26 under
+this harness and frozen. The harness is the second rule's with keeper save points rounded per
+match (`save_points_mode="floor"`, E5, PR #17), so that xP is production's once E5 merges. That
+moves keepers' xP only, hence only keepers' peer lines, and keepers get no labels.
+
+THE LABELS, EXACTLY. Within each position and peer band (the PEER_BANDS bands of the peer lines),
+a least-squares line of the model's own chance on xP over the reference rows gives the chance for
+a player at that xP; a player's relative chance is his chance minus it. "High ceiling": relative
+boom chance at or above the (1 - LABEL_SHARE) quantile over the position's reference rows.
+"Steady": relative bust chance at or below their LABEL_SHARE quantile. Reference rows: in
+development, starters of the other two seasons under the same fold's fit; for the confirmation and
+the site, the three development seasons under the final fit, frozen in `points_dist.json`
+(`label_ref`). No outcome enters a label.
+
+THE TESTS, on starters. Intervals 95%, a bootstrap over whole gameweeks, N_BOOT, seed SEED.
+  RANGE   below (points < lo), inside, above (points > hi): the interval of (actual - predicted)
+          reaches inside +-TOL_RANGE, for all three, per position.
+  LIFT    each row's event (boom for "high ceiling", bust for "steady") minus a least-squares line
+          of that event on xP within its season, position and peer band, over the rows tested.
+          The lift is that residual's mean over the labelled rows minus its mean over the rest. It
+          passes when its interval is on the label's side of zero: above for "high ceiling", below
+          for "steady". The model's own lift (its chances in place of the events) is reported.
+
+THE DECISION. Each position's range and each label is decided on its own; what fails does not
+display.
+  Development, 2023-24 to 2025-26 (`scripts/compare_boom_bust.py --v3`).
+    RANGE, per position: passes in every season, over the full season and over GW2-18 (the
+      stretch the confirmation covers), and pooled over the three seasons.
+    LABELS, per label: the lift over defenders, midfielders and forwards together passes in every
+      season, full and GW2-18; and then, pooled over the seasons, per position. Positions that
+      pass both go on.
+    Nothing passes: stop. Nothing displays and boom/bust closes.
+    Anything passes: refit B1 on all three seasons, fit the label reference, save both.
+  Confirmation, CONFIRM_SEASON CONFIRM3_GWS, run once after GW18 is final, from our own landed
+  results (`--confirm3`), with the saved fit.
+    RANGE     a position that went on SHIPS if its RANGE passes.
+    LABELS    a label that went on SHIPS, for its positions, if its lift over those positions
+              together passes. Per position: reported, deciding nothing.
+    What does not ship does not display, and a rerun needs a new rule. Nothing ships: boom/bust
+    closes.
 """
 
 from __future__ import annotations
@@ -171,6 +243,15 @@ PIT_RANGE = (0.08, 0.12)
 N_BOOT = 2000
 SEED = 20261121
 POSITIONS = ("GK", "DEF", "MID", "FWD")
+# Third rule
+RANGE_Q = (0.10, 0.90)
+TOL_RANGE = 0.03
+LABEL_POSITIONS = ("DEF", "MID", "FWD")
+LABEL_SHARE = 1.0 / 3.0
+WINDOWS3 = (("full", 2, 38), ("GW2-18", 2, 18))
+CONFIRM3_GWS = (2, 18)
+SAVE_POINTS3 = "floor"
+MIN_CELL = 30
 
 
 # ------------------------------------------------------------------------------- fitted pieces
@@ -546,3 +627,179 @@ def choose_first_passing(passes: dict, rps_pooled: dict, order: Sequence[str] = 
         if passes[cand] and rps_pooled[cand] <= base * (1.0 + tie):
             return cand
     return None
+
+
+# ---------------------------------------------------------------------------- the third rule
+def score_range(pmf: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(lo, hi) per row: the RANGE_Q quantiles in points, as `dist.quantile` takes them."""
+    cdf = np.cumsum(pmf, axis=1)
+    lo = (cdf < RANGE_Q[0] - 1e-12).sum(axis=1) - dist.OFFSET
+    hi = (cdf < RANGE_Q[1] - 1e-12).sum(axis=1) - dist.OFFSET
+    return lo, hi
+
+
+def range_probs(pmf: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> dict:
+    """Predicted chances of finishing below, inside and above the range."""
+    cdf = np.cumsum(pmf, axis=1)
+    rows = np.arange(len(pmf))
+    li = lo + dist.OFFSET
+    below = np.where(li > 0, cdf[rows, np.maximum(li - 1, 0)], 0.0)
+    above = 1.0 - cdf[rows, np.minimum(hi + dist.OFFSET, pmf.shape[1] - 1)]
+    return {"below": below, "inside": 1.0 - below - above, "above": above}
+
+
+def range_events(actual: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> dict:
+    below, above = (actual < lo).astype(float), (actual > hi).astype(float)
+    return {"below": below, "inside": 1.0 - below - above, "above": above}
+
+
+def _range_cells(pred: dict, ev: dict, blocks: np.ndarray) -> dict:
+    ones = np.ones(len(blocks))
+    out = {}
+    for k in ("below", "inside", "above"):
+        ci = ratio_of_sums_ci(blocks, ev[k] - pred[k], ones)
+        out[k] = {"predicted": float(pred[k].mean()), "actual": float(ev[k].mean()), "gap": ci,
+                  "pass": _reaches(ci, -TOL_RANGE, TOL_RANGE)}
+    return out
+
+
+def range_test(pmf: np.ndarray, actual: np.ndarray, pos: np.ndarray, blocks: np.ndarray) -> dict:
+    """RANGE: below, inside and above, overall (reported) and per position (decisive)."""
+    lo, hi = score_range(pmf)
+    pred, ev = range_probs(pmf, lo, hi), range_events(actual, lo, hi)
+    out: dict = {"all": _range_cells(pred, ev, blocks), "pass": {}}
+    for p in POSITIONS:
+        m = pos == p
+        if m.any():
+            out[p] = _range_cells({k: v[m] for k, v in pred.items()},
+                                  {k: v[m] for k, v in ev.items()}, blocks[m])
+            out["pass"][p] = all(c["pass"] for c in out[p].values())
+    return out
+
+
+def peer_bands(xp: np.ndarray, pos: np.ndarray, boom_lines: dict) -> np.ndarray:
+    """Per row, the index of the peer band his xP falls in (`dist.peer_band`); -1 if none."""
+    out = np.full(len(xp), -1, dtype=int)
+    for p, bands in boom_lines.items():
+        m = pos == p
+        if m.any() and bands:
+            uppers = np.array([u for u, _line in bands], dtype=float)
+            out[m] = np.minimum(np.searchsorted(uppers, xp[m], side="left"), len(bands) - 1)
+    return out
+
+
+def _ls(x: np.ndarray, y: np.ndarray, fallback: float) -> list:
+    """[a, b] of y ~ a + b x; the fallback mean, flat, when there is too little to fit."""
+    if len(y) < MIN_CELL or np.ptp(x) <= 0:
+        return [float(y.mean()) if len(y) else fallback, 0.0]
+    b, a = np.polyfit(x, y, 1)
+    return [float(a), float(b)]
+
+
+def _fitted(lines: list, x: np.ndarray, band: np.ndarray) -> np.ndarray:
+    ab = np.array(lines, dtype=float)[band]
+    return ab[:, 0] + ab[:, 1] * x
+
+
+def fit_label_ref(p_boom: np.ndarray, p_bust: np.ndarray, xp: np.ndarray, pos: np.ndarray,
+                  band: np.ndarray, n_bands: dict, positions: Sequence[str] = LABEL_POSITIONS,
+                  share: float = LABEL_SHARE) -> dict:
+    """The label reference from reference rows' own predicted chances (no outcomes)."""
+    ref = {}
+    for p in positions:
+        m = (pos == p) & (band >= 0)
+        if not m.any():
+            continue
+        x, b = xp[m], band[m]
+        entry: dict = {}
+        rel = {}
+        for k, v in (("boom", p_boom[m]), ("bust", p_bust[m])):
+            entry[k] = [_ls(x[b == j], v[b == j], float(v.mean())) for j in range(n_bands[p])]
+            rel[k] = v - _fitted(entry[k], x, b)
+        entry["cut_ceiling"] = float(np.quantile(rel["boom"], 1.0 - share))
+        entry["cut_steady"] = float(np.quantile(rel["bust"], share))
+        ref[p] = entry
+    return ref
+
+
+def apply_labels(ref: dict, p_boom: np.ndarray, p_bust: np.ndarray, xp: np.ndarray,
+                 pos: np.ndarray, band: np.ndarray) -> dict:
+    """{"ceiling", "steady"}: boolean per row, as `dist.labels` gives them one at a time."""
+    out = {"ceiling": np.zeros(len(xp), bool), "steady": np.zeros(len(xp), bool)}
+    for p, entry in ref.items():
+        m = (pos == p) & (band >= 0)
+        if not m.any():
+            continue
+        x, b = xp[m], band[m]
+        out["ceiling"][m] = p_boom[m] - _fitted(entry["boom"], x, b) >= entry["cut_ceiling"]
+        out["steady"][m] = p_bust[m] - _fitted(entry["bust"], x, b) <= entry["cut_steady"]
+    return out
+
+
+def cell_residuals(y: np.ndarray, xp: np.ndarray, pos: np.ndarray, band: np.ndarray,
+                   season: np.ndarray) -> np.ndarray:
+    """y minus its least-squares line on xP within each season, position and peer band."""
+    out = np.zeros(len(y))
+    for key in {(s, p, b) for s, p, b in zip(season, pos, band, strict=True)}:
+        m = (season == key[0]) & (pos == key[1]) & (band == key[2])
+        a, b = _ls(xp[m], y[m], float(y[m].mean()))
+        out[m] = y[m] - (a + b * xp[m])
+    return out
+
+
+def lift_ci(resid: np.ndarray, flag: np.ndarray, blocks: np.ndarray) -> list:
+    """[point, low, high]: mean residual over flagged rows minus over the rest, whole-block bootstrap."""
+    f = flag.astype(float)
+    _n, (s1, s2, s3, s4) = _block_sums(blocks, resid * f, f, resid * (1 - f), 1 - f)
+    point = s1.sum() / s2.sum() - s3.sum() / s4.sum()
+    w = _resample_counts(len(s1))
+    boots = (w @ s1) / np.maximum(w @ s2, 1e-12) - (w @ s3) / np.maximum(w @ s4, 1e-12)
+    return [float(point), float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))]
+
+
+LABEL_EVENT = {"ceiling": ("boom", +1), "steady": ("bust", -1)}
+
+
+def labels_test(pred: dict, ev: dict, flags: dict, xp: np.ndarray, pos: np.ndarray,
+                band: np.ndarray, season: np.ndarray, blocks: np.ndarray,
+                positions: Sequence[str] = LABEL_POSITIONS) -> dict:
+    """LIFT for each label in `flags`, over rows of `positions` (with a peer band)."""
+    m = np.isin(pos, list(positions)) & (band >= 0)
+    out = {}
+    for name, flag in flags.items():
+        k, side = LABEL_EVENT[name]
+        if not m.any() or flag[m].all() or not flag[m].any():
+            out[name] = {"n": int(m.sum()), "share": float(flag[m].mean()) if m.any() else 0.0,
+                         "lift": None, "predicted": None, "pass": False}
+            continue
+        args = (xp[m], pos[m], band[m], season[m])
+        lift = lift_ci(cell_residuals(ev[k][m], *args), flag[m], blocks[m])
+        own = lift_ci(cell_residuals(pred[k][m], *args), flag[m], blocks[m])
+        ok = lift[1] > 0 if side > 0 else lift[2] < 0
+        out[name] = {"n": int(m.sum()), "share": float(flag[m].mean()), "lift": lift,
+                     "predicted": own, "pass": bool(ok)}
+    return out
+
+
+def third_development(per_season: dict, pooled_range: dict, pooled_labels: dict) -> dict:
+    """The development decision. `per_season` {season: {window: {"range", "labels"}}};
+    `pooled_range` a `range_test`; `pooled_labels` {position: `labels_test` on that position}."""
+    cells = [w for s in per_season.values() for w in s.values()]
+    rng = [p for p in POSITIONS
+           if pooled_range["pass"].get(p) and all(w["range"]["pass"].get(p) for w in cells)]
+    out = {"range": rng}
+    for name in LABEL_EVENT:
+        every = bool(cells) and all(w["labels"][name]["pass"] for w in cells)
+        out[name] = [p for p in LABEL_POSITIONS if every and pooled_labels[p][name]["pass"]]
+    out["any"] = bool(out["range"] or out["ceiling"] or out["steady"])
+    return out
+
+
+def third_verdict(dev: dict, range_res: dict, label_res: dict) -> dict:
+    """The confirmation. `label_res` {label: `labels_test` over that label's positions}."""
+    ship = {"range": [p for p in dev["range"] if range_res["pass"].get(p)]}
+    for name in LABEL_EVENT:
+        ok = bool(dev[name]) and label_res.get(name, {}).get(name, {}).get("pass", False)
+        ship[name] = list(dev[name]) if ok else []
+    ship["any"] = bool(ship["range"] or ship["ceiling"] or ship["steady"])
+    return ship
