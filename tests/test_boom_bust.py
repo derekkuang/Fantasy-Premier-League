@@ -1,0 +1,108 @@
+"""The boom/bust test's machinery (eval/boom_bust.py), on synthetic data with a known answer."""
+
+import numpy as np
+import pytest
+
+from fpledge.eval import boom_bust as bb
+from fpledge.models import distribution as d
+
+
+def _synthetic(n=24000, seed=1, shift=0):
+    """Rows whose outcomes are drawn from their own pmfs: calibrated by construction."""
+    rng = np.random.default_rng(seed)
+    pts = np.arange(d.SIZE) - d.OFFSET
+    lam = rng.uniform(0.3, 2.5, n)
+    p0 = rng.uniform(0.0, 0.3, n)
+    pmf = np.zeros((n, d.SIZE))
+    for i in range(n):
+        w = np.where(pts >= 1, np.exp(-pts / (1.0 + lam[i])), 0.0)
+        pmf[i] = (1 - p0[i]) * w / w.sum()
+        pmf[i, d.OFFSET] += p0[i]
+    cdf = np.cumsum(pmf, axis=1)
+    actual = np.array([np.searchsorted(cdf[i], rng.random()) for i in range(n)]) - d.OFFSET + shift
+    xp = pmf @ pts
+    pos = rng.choice(np.array(bb.POSITIONS), n)
+    gw = rng.integers(2, 39, n)
+    season = np.array(["2023-24"] * n)
+    return pmf, actual, xp, pos, gw, season
+
+
+def test_bonus_table_rows_sum_to_one_and_follow_returns():
+    rows = ([{"position": "FWD", "minutes": 90, "goals_scored": 2, "assists": 0, "clean_sheets": 0,
+              "bonus": 3}] * 50
+            + [{"position": "FWD", "minutes": 90, "goals_scored": 0, "assists": 0, "clean_sheets": 0,
+                "bonus": 0}] * 50)
+    t = bb.fit_bonus_table(rows)
+    for v in t.values():
+        assert sum(v) == pytest.approx(1.0)
+    assert t[d.bonus_key("FWD", 1, 2, 0, 0)][3] > 0.8
+    assert t[d.bonus_key("FWD", 1, 0, 0, 0)][0] > 0.8
+
+
+def test_pen_save_rate():
+    rows = [{"position": "GK", "minutes": 90, "penalties_saved": 1}] + \
+           [{"position": "GK", "minutes": 90, "penalties_saved": 0}] * 49 + \
+           [{"position": "DEF", "minutes": 90, "penalties_saved": 0}] * 10
+    assert bb.pen_save_rate(rows) == pytest.approx(1 / 50)
+
+
+def test_peer_lines_are_monotone_integers():
+    rng = np.random.default_rng(0)
+    xp = rng.uniform(1, 6, 4000)
+    actual = rng.poisson(xp * 1.2)
+    pos = np.array(["MID"] * 4000)
+    lines = bb.fit_peer_lines(xp, pos, actual)["MID"]
+    vals = [v for _u, v in lines]
+    assert vals == sorted(vals)
+    assert all(isinstance(v, int) for v in vals)
+    assert [u for u, _v in lines] == sorted(u for u, _v in lines)
+
+
+def test_rps_is_zero_for_a_certain_right_answer():
+    pmf = np.zeros((1, d.SIZE))
+    pmf[0, d.OFFSET + 6] = 1.0
+    assert bb.rps(np.cumsum(pmf, axis=1), np.array([6]))[0] == 0.0
+    assert bb.rps(np.cumsum(pmf, axis=1), np.array([4]))[0] == 2.0
+
+
+def test_calibrated_synthetic_passes_every_check():
+    pmf, actual, xp, pos, gw, season = _synthetic()
+    lines = np.full(len(actual), 5)
+    res = bb.checks(pmf, actual, xp, pos, gw, season, lines)
+    assert res["all_pass"], res["pass"]
+
+
+def test_shifted_outcomes_fail_the_rate_check():
+    pmf, actual, xp, pos, gw, season = _synthetic(shift=2)
+    res = bb.checks(pmf, actual, xp, pos, gw, season, np.full(len(actual), 5))
+    assert not res["pass"]["1 rates"]
+    assert not res["all_pass"]
+
+
+def test_calibrated_map_is_near_identity():
+    pmf, actual, *_ = _synthetic(n=8000, seed=3)
+    m = np.array(bb.fit_cdf_map(np.cumsum(pmf, axis=1), actual))
+    assert np.max(np.abs(m - d.MAP_GRID)) < 0.06
+    assert m[0] == 0.0 and m[-1] == 1.0
+    assert np.all(np.diff(m) >= 0)
+
+
+def test_pit_of_calibrated_is_flat():
+    pmf, actual, *_ = _synthetic(n=20000, seed=4)
+    dec = bb.pit_deciles(np.cumsum(pmf, axis=1), actual)
+    assert all(0.09 <= v <= 0.11 for v in dec)
+
+
+def test_choose_prefers_simpler_within_the_tie():
+    assert bb.choose({"C0": 1.000, "C1": 0.9995, "C2": 0.990}, 1.0) == "C2"
+    assert bb.choose({"C0": 1.000, "C1": 0.9995, "C2": 0.9992}, 1.0) == "C0"
+    assert bb.choose({"C0": 1.000, "C1": 0.990, "C2": 0.9895}, 1.0) == "C1"
+
+
+def test_brier_skill_of_the_truth_beats_flat():
+    rng = np.random.default_rng(5)
+    p = rng.uniform(0, 0.5, 20000)
+    e = (rng.random(20000) < p).astype(float)
+    blocks = rng.integers(0, 37, 20000)
+    s = bb.brier_skill_ci(p, e, blocks)
+    assert s["ci"][0] > 0

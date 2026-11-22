@@ -70,6 +70,11 @@ def fetch_player_gws(season: str) -> list[dict]:
                 "bonus": _i(r.get("bonus")),
                 "saves": _i(r.get("saves")),
                 "assists": _i(r.get("assists")),
+                # Realised returns, for fitting bonus given returns and the penalty-save rate
+                # (`eval.boom_bust`). Nothing predicts from them.
+                "goals_scored": _i(r.get("goals_scored")),
+                "clean_sheets": _i(r.get("clean_sheets")),
+                "penalties_saved": _i(r.get("penalties_saved")),
                 "yellow_cards": _i(r.get("yellow_cards")),
                 "red_cards": _i(r.get("red_cards")),
                 "total_points": _i(r.get("total_points")),

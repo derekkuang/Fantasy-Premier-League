@@ -142,6 +142,7 @@ def validate_xp(
     saves_per_goal: float = config.SAVES_PER_EXPECTED_GOAL,
     save_points_mode: str = "linear",
     breakdown_sink: Callable[[int, int, dict, dict], None] | None = None,
+    context_sink: Callable[[int, int, dict, PlayerContext, dict], None] | None = None,
     dc_mode: str = "expected",
     dc_size: dict | None = None,
     card_k: float | None = None,
@@ -180,6 +181,10 @@ def validate_xp(
 
     `breakdown_sink(gw, element, row, breakdown)`, when given, receives every fixture's
     `expected_points_breakdown`, for audits of one term at a time. It changes no number.
+    `context_sink(gw, element, row, ctx, extras)` receives the `PlayerContext` itself, with the
+    inputs it does not carry (`x_minutes`, `dc_per90`, `dc_size`, `yellow_per90`, `red_per90`):
+    what `models.distribution` needs to rebuild the whole points distribution. It changes no
+    number either.
 
     THE BASELINE IS `fpl_xp_prev`, NOT `fpl_xp`. The shipped `xP` column is scraped after the
     gameweek and absorbs that gameweek's points through FPL's `form` average, so scoring
@@ -398,6 +403,12 @@ def validate_xp(
                     my_xp += expected_points(ctx)
                     if breakdown_sink is not None:
                         breakdown_sink(n, el, r, expected_points_breakdown(ctx))
+                    if context_sink is not None:
+                        context_sink(n, el, r, ctx, {
+                            "x_minutes": mp.x_minutes, "dc_per90": dc90,
+                            "dc_size": (dc_size or {}).get(pos) if dc_mode == "by_case" else None,
+                            "yellow_per90": yc90, "red_per90": rc90,
+                        })
                     scored = True
                 if scored:
                     # Three cases, kept distinct on purpose:
