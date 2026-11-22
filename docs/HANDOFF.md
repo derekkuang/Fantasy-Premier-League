@@ -3582,3 +3582,41 @@ whole gameweeks:
 - **Choice:** the first of B0, B1, B2 that passes with RPS within the tie.
 - **Confirmation:** 2026-27 GW2 to the last landed final gameweek (GW10 today), from our own
   landed results, run once.
+
+**Second-rule development, run 2026-11-22: no candidate passes, so nothing displays.**
+2026-27 was not touched.
+
+| | 2023-24 | 2024-25 | 2025-26 | Pooled GK 10+ ratio | Bar |
+|---|---|---|---|---|---|
+| B0 | fail | fail | fail | 1.96 | FAIL |
+| B1 | fail: DEF bust | fail: DEF bust GW2-12 | fail: GK 10+ GW13-25 | 1.40 | FAIL |
+| B2 | = B1 | = B1 | = B1 | 1.40 | FAIL |
+
+- **What the fixes did.**
+  - The 2025-26 harness fix closed that season's bust miss: −0.035 → −0.004
+    [−0.013, +0.006].
+  - The B1 bonus split took keepers' 10+ from half the actual rate to 1/1.4 of it.
+- **B2 is B1.** Its link was fitted at 0.0 in every fold. The "21-25% more goal-and-assist
+  games" in the diagnosis was my error: I compared against independence over all rows, ignoring
+  minutes. A player who doesn't play gets neither, which already links the two, and the
+  distribution's minutes cases model that. Given he plays 60+, the actual count is no higher
+  than independence.
+- **What B1 still fails:**
+  - DEF bust: 2023-24 full season +0.039 [+0.023, +0.053] and GW2-12 +0.049; 2024-25 GW2-12
+    +0.049 [+0.028, +0.075].
+  - Keepers' 10+ in 2025-26 GW13-25: ratio 2.74 [1.38, 4.14].
+- **Cause of the DEF misses: xP's clean-sheet chance, not the distribution.** Production and the
+  harness both use exp(−opponent λ) from the odds. Pooled over 2022-26 (3,040 team-matches) it
+  says 25.8% against 24.2% actual, with the overstatement concentrated in strong defences (top
+  fifth 43.6% against 40.8%). By season it was 2023-24 that missed: 25.0% against 20.7%. The
+  other three seasons were within 1.2 points.
+- **Saves are not the cause of the keeper miss.** Poisson saves slightly over-predict big-save
+  games (6+: 12.1% against 10.4%).
+
+**Where it stands.**
+- The remaining defender miss lives in xP's clean-sheet term, which the site already shows. A fix
+  there is a production xP change (a MODEL_FIXES entry with its own test), not a boom/bust
+  candidate. E5 (keeper save rounding) is in the same position.
+- Any third boom/bust rule would sit on top of those fixes. 2026-27 is still unused for this
+  question.
+- The owner's call: fix clean sheets and E5 in xP first, or stop boom/bust here.

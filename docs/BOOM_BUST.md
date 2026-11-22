@@ -1,6 +1,6 @@
 # Boom, bust and score range — the plan
 
-Started 2026-11-20, decisions settled 2026-11-21. **Status (2026-11-22): the first rule's held-out run said DO NOT SHIP (HANDOFF §47); the diagnosis found a thin haul tail, a harness artifact in 2025-26 and noisier windows than the checks allowed (§48). A second rule, written before any run of it, tests the fixes in development and confirms once on 2026-27. Nothing displays until it says SHIP.**
+Started 2026-11-20, decisions settled 2026-11-21. **Status (2026-11-22): first rule DO NOT SHIP (HANDOFF §47). Second rule, written before it ran: development failed for every candidate, so nothing displays (§48). The bonus fix (B1) worked; what still fails traces to xP's clean-sheet chance, a production xP question. 2026-27 is unused. Next is the owner's call.**
 
 xP is the average of what a player might score. Two players on 4.0 xP can get there very
 differently: a defender who usually takes 2 and sometimes 6–8, or a forward who usually blanks and
