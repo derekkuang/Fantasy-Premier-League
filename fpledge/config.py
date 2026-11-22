@@ -98,6 +98,16 @@ ASSIST_SCALE = {"DEF": 0.78, "MID": 0.84, "FWD": 1.32}
 # Cards and assists went live on the owner's decision after an inconclusive held-out test (HANDOFF
 # §43); `scripts/compare_cards_assists.py --confirm` on 2026-27 GW11-18 decides whether they stay.
 
+# Score outlook (boom/bust, third rule; docs/BOOM_BUST.md). The precompute stores, per expected
+# starter, his likely range (10th-90th percentile of his gameweek points) and, where that label
+# passed development, "high ceiling". STORED ONLY: the API does not pass it on and nothing
+# displays it until `scripts/compare_boom_bust.py --confirm3` (after 2026-27 GW18) says what ships.
+# Then trim these to what shipped. False turns the computation off.
+OUTLOOK_COMPUTE = True
+OUTLOOK_MIN_P_PLAY = 0.5                              # the tested population: expected starters
+OUTLOOK_RANGE_POSITIONS = ("GK", "DEF", "MID", "FWD")  # passed development (HANDOFF §50)
+OUTLOOK_CEILING_POSITIONS = ("MID", "FWD")            # passed development; not defenders
+
 # --------------------------------------------------------------------------- #
 # Match engine defaults
 # --------------------------------------------------------------------------- #

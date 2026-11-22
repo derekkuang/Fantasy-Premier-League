@@ -2,8 +2,9 @@
 
 xP (`xpoints.expected_points_breakdown`) is a sum of terms, and every term already has a
 distribution behind it. This module combines them exactly, by enumeration, into the probability
-of each points total, so a projection can say "usually 1-10, 16% to reach 7+, 41% to blank"
-next to its average. No new model and no simulation noise: it is the same inputs as xP.
+of each points total. No new model and no simulation noise: it is the same inputs as xP. What the
+site may show from it is decided by `eval.boom_bust`'s third rule: a likely range and a "high
+ceiling" label, never a percentage (`outlook`).
 
 Per fixture, the minutes prediction splits into three cases, as `dc_point_probability_by_case`
 does: he does not play (0 points), he comes on (`SUB_APPEARANCE_MINUTES`), or he plays 60+ (the
@@ -15,8 +16,8 @@ minutes that expected minutes leave). In each case:
   goals conceded     Poisson(opponent lambda) over the match when he plays 60+, with P(none)
                      pinned to xP's clean-sheet chance; over his minutes when he comes on. It
                      sets the clean sheet (60+ only) and -1 per 2 conceded (GK/DEF).
-  saves (GK)         Poisson; points are saves / 3 rounded down, as FPL pays. xP still uses the
-                     linear saves / 3 (MODEL_FIXES E5), so a keeper's mean here sits below xP.
+  saves (GK)         Poisson; points are saves / 3 rounded down, as FPL pays. xP does the same
+                     once E5 (PR #17) merges; until then a keeper's mean here sits 0.3 below xP.
   penalty saves (GK) +5 at a fitted rate per 90 (MODEL_FIXES E8). Not in xP.
   defensive contrib. +2 at the chance for that case (`dc_case_probabilities`).
   bonus              0-3 from a fitted table of P(bonus | position, case, goals, assists, clean
@@ -463,6 +464,22 @@ def labels(position: str, xp: float, p_boom: float | None, p_bust: float,
     c, d = ref["bust"][band]
     return {"high_ceiling": bool(p_boom - (a + b * xp) >= ref["cut_ceiling"]),
             "steady": bool(p_bust - (c + d * xp) <= ref["cut_steady"])}
+
+
+def outlook(inputs: list[DistInputs], xp: float, params: DistParams,
+            ceiling_positions: tuple = ()) -> dict:
+    """What the site may show for a player's gameweek (third rule): his likely range, the 10th
+    to 90th percentile of his points, and "high ceiling" where that label passed for his position.
+    `xp` is his gameweek xP (summed over a double gameweek's fixtures)."""
+    pmf = gameweek_pmf(inputs, params)
+    position = inputs[0].position
+    out: dict = {"lo": quantile(pmf, 0.10), "hi": quantile(pmf, 0.90)}
+    if position in ceiling_positions:
+        line = boom_line(position, xp, params)
+        p_boom = at_least(pmf, line) if line is not None else None
+        out["high_ceiling"] = labels(position, xp, p_boom, at_most(pmf, BUST_LINE),
+                                     params)["high_ceiling"]
+    return out
 
 
 def summarise(pmf: np.ndarray, position: str, xp: float, p_no_play: float,
