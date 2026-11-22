@@ -3620,3 +3620,57 @@ whole gameweeks:
 - Any third boom/bust rule would sit on top of those fixes. 2026-27 is still unused for this
   question.
 - The owner's call: fix clean sheets and E5 in xP first, or stop boom/bust here.
+
+## 50. Boom/bust, third rule: a range and labels, no percentages; development passes in part (2026-11-22)
+
+§49 (keeper save rounding, and why clean sheets were not changed) is in PR #17.
+
+**Why a third rule.** The second rule's B1 failed only on rates, and the failing defender cells
+follow the market's clean-sheet level (§49), which no formula change removes. A displayed
+percentage carries that error. A range is less exposed, and a comparison between players of one
+position at a similar xP hardly at all. So the third rule (`1511f1a`, written before any run)
+changes what would display: **no percentage anywhere.** Per player and gameweek, a likely range
+(10th to 90th percentile) and, for outfielders, two labels against same-position players at a
+similar xP: "high ceiling" (relative boom chance in the top third) and "steady" (relative bust
+chance in the bottom third). Each position's range and each label is decided on its own. The
+harness rounds keeper saves (E5) so xP matches production once PR #17 merges.
+
+**Development, 2023-26, leave one season out.**
+
+Range, worst of below/inside/above (actual minus predicted), tolerance ±0.03:
+
+| | GK | DEF | MID | FWD |
+|---|---|---|---|---|
+| 2023-24 full | −0.011 | −0.018 | −0.012 | −0.005 |
+| 2024-25 full | +0.005 | +0.011 | −0.007 | −0.012 |
+| 2025-26 full | −0.014 | +0.007 | −0.015 | +0.009 |
+| pooled | −0.010 | −0.011 | −0.011 | −0.007 |
+
+Every GW2-18 window passes too (worst MID 2025-26, inside −0.027 [−0.036, −0.019]). **Range: all
+four positions go on.**
+
+Labels, lift over xP peers (labelled minus the rest, after a line on xP within season, position
+and peer band):
+
+| | high ceiling (boom) | steady (bust) |
+|---|---|---|
+| 2023-24 full / GW2-18 | +0.032 / +0.034 | −0.048 / −0.042 |
+| 2024-25 full / GW2-18 | +0.044 / +0.043 | −0.055 / **−0.034 [−0.070, +0.004]** |
+| 2025-26 full / GW2-18 | +0.029 / +0.020 | −0.047 / −0.045 |
+| pooled DEF | **+0.015 [−0.003, +0.033]** | **−0.008** |
+| pooled MID | +0.049 [+0.036, +0.061] | −0.064 |
+| pooled FWD | +0.035 [+0.010, +0.063] | **−0.011** |
+
+The model's own lift matches what happened (high ceiling, pooled: +0.037 claimed, +0.035 actual).
+**High ceiling goes on for midfielders and forwards; defenders do not get it. Steady is dropped**:
+it missed 2024-25 GW2-18 and was not clear for defenders or forwards. Its share also swung from
+15% to 68% by season, because the defensive-contribution rule (2025-26) moved bust chances
+against a reference from earlier seasons: an unstable label, rightly out.
+
+**Saved.** B1 refit on 2023-26 with the label reference, `models/points_dist.json`.
+
+**Next.** `python scripts/compare_boom_bust.py --confirm3` once 2026-27 GW18 is final (about
+2026-12-31), run once: each position's range ships if its below/inside/above stay within ±0.03;
+high ceiling ships for midfielders and forwards if its lift over them is above zero. Nothing
+displays until then, and nothing is built for display yet. The same week the cards confirmation
+(E3/E4) runs.
