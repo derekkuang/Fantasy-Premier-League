@@ -106,7 +106,7 @@ Branch `feat/match-lab-and-advisor`, 41 ahead of `main`, never pushed, no remote
 | **44** | **minutes from a start-probability model: ranking +0.007 held out, the expected-starter bias gone** |
 | **45** | **the match page: our model's second opinion beside the bookmakers', and the set-piece takers** |
 | **46** | **Match Lab, its own page: the hub, the match page's five sections, and a nav that had stopped sticking** |
-| 47–48, 50 | boom, bust and score range: rules 1–3 (on `feat/boom-bust`, not yet merged) |
+| 47–48, 50 | boom, bust and score range: rules 1–3 (on `feat/boom-bust`, draft PR #18) |
 | **49** | **keeper save rounding (E5): development passed, live on the owner's decision 2026-11-30, confirmed 2026-12-26; clean sheets are the market's 2023-24, not the formula** |
 
 ---

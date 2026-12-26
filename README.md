@@ -406,7 +406,7 @@ comparing each scoring term with FPL's awards ([`docs/MODEL_FIXES.md`](docs/MODE
 
 1. **Two confirmations wait for GW18 to be final** (about 2 January), each run once:
    `scripts/compare_cards_assists.py --confirm`, and `scripts/compare_boom_bust.py --confirm3` on
-   the `feat/boom-bust` branch. Run `make pull` first: these scripts read results landed locally.
+   the `feat/boom-bust` branch (draft PR #18). Run `make pull` first: these scripts read results landed locally.
 2. **The last refresh before a deadline can be more than a day old** (E7). GitHub has started the
    04:30 UTC schedule 6 to 24 hours late since November (median about 9 hours, as late as 21:00 UTC
    in mid-December). The newest projection was about 26 hours old at GW13's deadline and 30 at

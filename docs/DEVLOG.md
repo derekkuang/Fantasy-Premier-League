@@ -16,8 +16,10 @@ Kept current: edit this table as things happen.
 |---|---|---|
 | a few hours before every deadline, until E7 is fixed | refresh by hand | `gh workflow run precompute.yml`. Next deadlines (UTC): GW18 29 Dec 18:00, GW19 1 Jan 18:30, GW20 5 Jan 18:00, GW21 16 Jan 11:00 |
 | once GW18 is final (about 2 Jan) | cards and assists confirmation, once | `make pull`, then `python scripts/compare_cards_assists.py --confirm`. SHIP keeps; DO NOT SHIP reverts the card term and assist scale in `xp_table`; INCONCLUSIVE closes E3/E4 and the owner decides whether they stay live |
-| same time | boom/bust confirmation, once | on `feat/boom-bust` (draft PR #BOOM): `python scripts/compare_boom_bust.py --confirm3`. What passes gets a display; what fails is dropped |
-| owner | open decisions | which design-refresh follow-ups to take (PR #DESIGN); Match Lab key matchups; an `ANTHROPIC_API_KEY` secret for the written read; the legal placeholders |
+| same time | boom/bust confirmation, once | on `feat/boom-bust` (draft PR #18): `make pull`, then `python scripts/compare_boom_bust.py --confirm3`. What passes gets a display; what fails is dropped. If #20 has merged by then, merge `main` into the branch first (not a rebase): HANDOFF's section map and §49 conflict |
+| owner | open decisions | merge #18 before or after `--confirm3` (either is safe; nothing is served); which design-refresh follow-ups to take (#19); Match Lab key matchups; an `ANTHROPIC_API_KEY` secret for the written read; the legal placeholders |
+| owner | retire the laptop's launchd agents | blocked: the runbook (`OPERATIONS.md`) syncs local captures to S3 first, and this Mac's AWS user cannot list or write the `fpledge` bucket. Run the sync with credentials that can, then `launchctl bootout`. Until then they are harmless and back up the cloud snapshot if FPL 403s the Lambda |
+| owner | the VS Code extension "Migrate Java to Azure" | disable it for this workspace (Extensions view, Disable (Workspace)), or it writes `.github/modernize/` again |
 | any time | E7 properly | the snapshot Lambda dispatches the precompute 2–4 hours before a deadline; needs a fine-grained GitHub token stored in AWS |
 
 ## 2026-12-26
@@ -29,11 +31,15 @@ Kept current: edit this table as things happen.
   GW11–16 on this Mac. Production's save term −0.262 a fixture, clear of the ±0.05 tolerance;
   rounded +0.046, inside it. The rounding stays: the owner's 30 Nov decision is now also a passed
   test.
-- **Docs caught up** (PR #DOCS): this log; the README's Status section; MODEL_FIXES E5 and E7;
+- **Docs caught up** (PR #20): this log; the README's Status section; MODEL_FIXES E5 and E7;
   HANDOFF's header, section map and §49. `/model` gains the E5 entry.
-- **Branches pushed.** `feat/boom-bust` as draft PR #BOOM, rebased on `main`; it merges after
-  `--confirm3`. `design/refresh` as PR #DESIGN, rebased, with the light-theme tile hover fixed.
-- HOUSEKEEPING
+- **Branches pushed.** `feat/boom-bust` as draft PR #18, with `main` merged in rather than rebased,
+  so the rule commits cited in §47–§50 keep their hashes; 754 tests pass. `design/refresh` as
+  PR #19 with its spec committed and the light-theme tile hover fixed (`#eceef0` → `#dbdddf`,
+  measured); 28 page/width/theme combinations checked for overflow, none.
+- **Housekeeping.** Local `main` fast-forwarded; 19 merged local branches deleted (GitHub's copies
+  untouched); `.github/modernize/` moved to the Trash. The launchd agents were left loaded: the
+  runbook's first step, syncing local captures to S3, cannot run with this Mac's AWS user.
 
 ## 2026-12-24 — catch-up after a month away
 
