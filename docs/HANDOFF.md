@@ -1,6 +1,11 @@
 # fpledge — Handoff
 
-> **Read this first.** State as of **2026-08-06**. 41 commits on
+> **For the current state, read [`DEVLOG.md`](DEVLOG.md) first** (newest first: what changed,
+> what was decided and by whom, what is next), then the README's Status section. This document is
+> the deep record: every finding, retraction and decision, in numbered sections (map below). The
+> header from here down to §4 describes early August 2026 and is kept as history.
+
+> **Read this first (2026-08-06).** State as of **2026-08-06**. 41 commits on
 > `feat/match-lab-and-advisor`, working tree clean, **352 tests passing**, nothing pushed to a
 > remote. `PROJECT.md` is historical design rationale; its accuracy figures were corrected in
 > place on 2026-08-05, the rest is stale.
@@ -101,6 +106,8 @@ Branch `feat/match-lab-and-advisor`, 41 ahead of `main`, never pushed, no remote
 | **44** | **minutes from a start-probability model: ranking +0.007 held out, the expected-starter bias gone** |
 | **45** | **the match page: our model's second opinion beside the bookmakers', and the set-piece takers** |
 | **46** | **Match Lab, its own page: the hub, the match page's five sections, and a nav that had stopped sticking** |
+| 47–48, 50 | boom, bust and score range: rules 1–3 (on `feat/boom-bust`, not yet merged) |
+| **49** | **keeper save rounding (E5): development passed, live on the owner's decision 2026-11-30, confirmed 2026-12-26; clean sheets are the market's 2023-24, not the formula** |
 
 ---
 
@@ -3529,3 +3536,22 @@ keeper 10+ window (2025-26 GW13-25) is the keeper tail. A third rule under the s
 would fail the same defender cells, since no formula change moves them. Whether the bar should
 allow for the market's own season-level error is a change of standard after a failure, so it is
 the owner's call.
+
+**Merged on the owner's decision, 2026-11-30.** PR #17 went in before the confirmation, so live
+keeper numbers carried the rounding as a decision from GW14 (the first precompute after the merge
+ran after GW13's deadline).
+
+**Confirmation, 2026-12-26: SHIP.** `python scripts/compare_save_rounding.py --confirm`, run once
+on `main` at `3fade6a` after `make pull` landed GW11-16. 2026-27 GW12-15, keepers the model
+expected to start, 80 keeper fixtures; closing odds priced all 160 played fixtures.
+
+| 2026-27 GW12-15 | projected | awarded | gap | 95% interval |
+|---|---|---|---|---|
+| production (x_saves / 3) | 0.912 | 0.650 | −0.262 | [−0.358, −0.134], clear of ±0.05 |
+| rounded | 0.604 | 0.650 | +0.046 | [−0.049, +0.173], inside |
+
+Reported, deciding nothing: keeper squared error 8.431 → 8.473, +0.04 [−0.13, +0.26]; keeper
+bias −0.11 → +0.20 over these four weeks; all-player ρ 0.2993 → 0.2995, +0.0002 [−0.0067,
++0.0055]. The rounding stays, and GW12-15 is spent for the save term. The run printed two
+`ConstantInputWarning`s: they come from the harness's FPL-baseline column, which the this-season
+loader leaves at zero and which plays no part in this rule.

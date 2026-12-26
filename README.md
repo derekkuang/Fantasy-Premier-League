@@ -275,7 +275,7 @@ Needs Python ≥ 3.11 (CI uses 3.13) and Node 22.
 
 ```bash
 make setup      # .venv + pip install -e ".[dev,api]"
-make test       # 695 tests
+make test       # 701 tests
 make lint
 ```
 
@@ -379,46 +379,54 @@ start and +2.1/gw across eighteen (§23–§24).
 
 ---
 
-## Status — 2026-11-04
+## Status — 2026-12-26
 
-Season 2026-27. Gameweek 9 is complete; the GW10 deadline is **6 November**.
+Season 2026-27. Gameweek 16 is complete. The festive deadlines are close together: GW17 on
+**26 December, 11:00 UTC**, GW18 on 29 December, GW19 on 1 January. The running record of what
+changed and what was decided is [`docs/DEVLOG.md`](docs/DEVLOG.md).
 
-**Working:** the daily precompute has been green for weeks, and GWs 1–10 are served. Snapshots
-and props were captured before every deadline so far. CI deploys on green `main`. The advisor is
-switched off deliberately, and briefings render from the template because the workflow carries
-no Anthropic key.
+**Working:** the daily precompute has been green every day since November, and GWs 1–17 are
+served with bookmaker odds (The Odds API, 17 of 17 fixtures for GW17). The published record on
+`/model`, 16 gameweeks as projected before each deadline: our ranking 0.304 against FPL's 0.278,
+ahead in 11 of 16. Match Lab is live. Its written read is off, because the precompute has no
+Anthropic key, so every match shows the template text.
 
-**Fixed on 2026-11-04** (HANDOFF §32–§34): the news Lambda, which had timed out on every run
-since 26 Sep and frozen `/news`; `/model`, which had 404'd in production since launch; and the
-market-λ path, which had never run. Market odds now fall back to The Odds API on the days
-football-data's file has no Premier League rows.
+**Shipped since 2026-11-04** (PRs #2–#17, HANDOFF §35–§49): team strengths learn from this season;
+player rates blend in this season and the player list is rebuilt daily; predicted against scored on
+the player sheet; a simpler UI; team news by allowlist; Match Lab as its own page. Six fixes from
+comparing each scoring term with FPL's awards ([`docs/MODEL_FIXES.md`](docs/MODEL_FIXES.md)):
 
-**Fixed on 2026-11-13** (HANDOFF §35): a fixtures file left over from a played gameweek no longer
-counts as market odds. In the November break it had stopped GW11 reaching the Odds API standby
-while the artifact reported the market as used.
+| fix | status |
+| --- | --- |
+| keeper saves 2.02 per expected goal (E1), defensive contribution case by case (E2), start probabilities (E6) | passed held-out tests, live |
+| cards and forwards' assists (E3/E4) | **live on the owner's decision** after an inconclusive test; confirmed or reverted on GW11–18 |
+| keeper save points rounded per match (E5) | live on the owner's decision from 30 Nov, **confirmed on GW12–15 (SHIP)** on 26 Dec |
 
 **Needs attention:**
 
-1. **The new player inputs are unmeasured on points.** Since §36 player rates blend this season
-   in (+0.022 Spearman held out) and the player list is rebuilt from today's FPL data, which had
-   been frozen in July: 117 players unprojected, 30 at old clubs, ownership four months stale.
-   Neither had a live comparison first, so the weekly scorecard is the check.
-2. **FPL intermittently returns 403 to the Lambdas' bootstrap fetch** (15, 23 and 25 Sep). So
-   far every one fell outside a capture window; one inside it would cost that week's snapshot.
-3. The contact email and governing jurisdiction are still placeholders in `/privacy` and
-   `/terms`, and those pages are live.
-4. **Dependencies have no lockfile.** PuLP 4 turned CI red with no change here and blocked deploys
-   for five weeks (§34). It is capped now, but any other package can do the same.
+1. **Two confirmations wait for GW18 to be final** (about 2 January), each run once:
+   `scripts/compare_cards_assists.py --confirm`, and `scripts/compare_boom_bust.py --confirm3` on
+   the `feat/boom-bust` branch. Run `make pull` first: these scripts read results landed locally.
+2. **The last refresh before a deadline can be more than a day old** (E7). GitHub has started the
+   04:30 UTC schedule 6 to 24 hours late since November (median about 9 hours, as late as 21:00 UTC
+   in mid-December). The newest projection was about 26 hours old at GW13's deadline and 30 at
+   GW14's. Until the snapshot Lambda dispatches the precompute itself, run
+   `gh workflow run precompute.yml` a few hours before each deadline.
+3. **FPL intermittently returned 403** to the Lambdas' bootstrap fetch (15, 23 and 25 Sep). Not
+   re-checked since; one inside a capture window would cost that week's snapshot.
+4. The contact email and governing jurisdiction are still placeholders in `/privacy` and `/terms`.
+5. **Dependencies have no lockfile.** PuLP 4 turned CI red with no change here (§34); PuLP is capped
+   below 4, and its deprecation warnings show in every test run.
 
-**Roadmap** (agreed 2026-09-06):
+**Roadmap** (the September plan; stage 1, Match Lab, is done):
 
-1. **Match Lab.** A `/match/[id]` page. The backend is built and deployed: the `/matches`
-   routes, plus `getMatches` and `getMatch` in `api.ts`, which have no importers yet.
-2. **Measure what the snapshots unlocked.** Score the model with and without
+1. **Measure what the snapshots unlocked.** Score the model with and without
    `availability_factor` (`eval/snapshots.availability_map` feeding `validate_xp`), and validate
    the `MIN_RECENT_GWS = 4` threshold, which was a judgment call.
-3. **The decisions layer.** Bench order and auto-subs, an expected-rank objective (the optimiser
-   still maximises raw xP), dispersion rescaling, then chips and price changes.
+2. **The decisions layer.** Bench order and auto-subs, an expected-rank objective (the optimiser
+   still maximises raw xP), dispersion rescaling, then chips and price changes. Boom/bust (score
+   ranges and a "high ceiling" label, HANDOFF §47–§50) is groundwork for it.
+3. **Model:** FPL's injury flags as start-model features (E6b); refresh timing (E7).
 4. **Background.** A Python lockfile, Terraform remote state with the `fpledge-gha` OIDC role in
    code, Lambda aliases for rollback, and a web test layer.
 
@@ -437,6 +445,9 @@ while the artifact reported the market as used.
 
 | doc | read it for | note |
 | --- | --- | --- |
-| [`docs/HANDOFF.md`](docs/HANDOFF.md) | Every finding, retraction and decision, in 39 numbered sections | Start with its section map, then §16, §24, §27 and §32–§39. Its header and §1–§4 describe the pre-deploy state of early August |
+| [`docs/DEVLOG.md`](docs/DEVLOG.md) | What changed, what was decided and by whom, and what is next, newest first | Start here after time away |
+| [`docs/HANDOFF.md`](docs/HANDOFF.md) | Every finding, retraction and decision, in about 50 numbered sections | Start with its section map, then §16, §24, §27 and §32–§49. Its header and §1–§4 describe the pre-deploy state of early August |
+| [`docs/MODEL_FIXES.md`](docs/MODEL_FIXES.md) | The tracker for errors in how projections are put together, E1–E10 | Each row's status and its test |
+| [`docs/MATCH_LAB.md`](docs/MATCH_LAB.md) | Match Lab's plan and checklist | Key matchups and the written read wait on the owner |
 | [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | The runbook: schedules, alarms, smoke tests, key rotation | The cloud section is current; the launchd and cron sections are from the laptop era |
 | [`docs/DEPLOY.md`](docs/DEPLOY.md) | The live API's configuration and how to ship it | The "blocking list" at the top predates the deploy |

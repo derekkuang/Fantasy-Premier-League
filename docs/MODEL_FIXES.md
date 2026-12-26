@@ -13,7 +13,7 @@ Status: **found** → **rule written** → **tested** (verdict) → **PR** → *
 | E2 | Defensive contribution: threshold chance computed on expected minutes | DEF about 30% under; ranking +0.0033 | **PR #12**: held out 2026-27, SHIP |
 | E3 | Cards have no term | −0.18 to −0.23 pts/90 outfield | **PR #13: live on the owner's decision** after an inconclusive held-out; GW11-18 confirms or reverts |
 | E4 | Forwards' assists under-projected | FWD +0.1 pts/game | with E3, same status |
-| E5 | Keeper save points ignore FPL's per-match rounding | keepers −0.33 a fixture, uniform; their whole over-projection | **development passed** 2026-11-22; branch `fix/save-rounding`; confirms on 2026-27 GW12-15 |
+| E5 | Keeper save points ignore FPL's per-match rounding | keepers −0.33 a fixture, uniform; their whole over-projection | **PR #17: live on the owner's decision** (merged 2026-11-30), then **confirmed on 2026-27 GW12-15: SHIP** (2026-12-26) |
 | E6 | Starts: minutes are a recent average, not a start probability | ranking +0.0073 held out | **PR #14**: held out 2026-27, SHIP |
 | E6b | The start model cannot use FPL's flags | flagged early exits discounted twice | found |
 | E7 | Pre-deadline data is about 23 hours old | Friday team news missed | found |
@@ -147,6 +147,17 @@ Production change committed on `fix/save-rounding` (`xp_table` pays `expected_sa
 GW12 built locally moves every keeper −0.30 with their order unchanged. Not merged: it waits
 for the confirmation, or for the owner to ship it first as a decision.
 
+**Live on the owner's decision (2026-11-30).** PR #17 was merged before the confirmation ran, so
+from GW14 the live keeper numbers carried the rounding as a decision, not a passed test.
+
+**Confirmation (2026-12-26, HANDOFF §49): SHIP.** Run once on 2026-27 GW12-15 from our own landed
+results (`data/eval/save_rounding_confirm.json`), keepers the model expected to start, 80 keeper
+fixtures. Save term, awarded minus projected a fixture: production −0.262 [−0.358, −0.134], clear
+of the ±0.05 tolerance; rounded +0.046 [−0.049, +0.173], inside it. Reported, deciding nothing:
+keeper squared error 8.431 → 8.473, +0.04 [−0.13, +0.26]; keeper bias −0.11 → +0.20 over these
+four weeks; all-player ρ +0.0002 [−0.0067, +0.0055]. The rounding stays. This stretch is now
+spent for the save term.
+
 ## E6. Start probability
 
 **What is wrong.** `MinutesModel.from_recent` averages the last six gameweeks. It does not know
@@ -182,6 +193,12 @@ The precompute is scheduled for 04:30 UTC but GitHub starts it around 12:00-13:1
 11:00 Saturday deadline the newest projection is about 23 hours old. Fix: the snapshot Lambda
 already knows the deadline and wakes every 3 hours; have it dispatch the precompute 2-4 hours
 before. Needs a fine-grained GitHub token stored in AWS. Operational, not a model test.
+
+**Measured again 2026-12-26.** It got worse. From November to 25 December the scheduled run
+started 6 to 24 hours late (median about 9; 54 runs). In mid-December it ran as late as 21:22
+UTC, and around 2-4 December one day's run is missing or a day late. The newest projection at a
+deadline was about 26 hours old for GW13 and 30 for GW14. Stopgap until the Lambda dispatches:
+`gh workflow run precompute.yml` a few hours before each deadline (done for GW17, 08:32 UTC).
 
 ## E9. Expected starters play less than projected
 
