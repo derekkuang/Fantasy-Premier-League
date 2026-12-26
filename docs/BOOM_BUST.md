@@ -7,7 +7,7 @@ show, with **no percentages anywhere**: each expected starter's likely score ran
 positions) and a "high ceiling" label (midfielders and forwards). The precompute already computes
 and stores both, and nothing serves or shows them. The confirmation runs once, after 2026-27 GW18
 is final (about 2026-12-31): `python scripts/compare_boom_bust.py --confirm3`. What it passes gets
-a display; what it fails is dropped. Records: HANDOFF §47, §48, §50, and §49 (in PR #17).
+a display; what it fails is dropped. Records: HANDOFF §47 to §50 (§49 is E5, merged in PR #17).
 
 xP is the average of what a player might score. Two players on 4.0 xP can get there very
 differently: a defender who usually takes 2 and sometimes 6–8, or a forward who usually blanks and
