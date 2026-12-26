@@ -198,7 +198,7 @@ function BenchStrip({ bench, fixtures, onOpen }: { bench: SquadPlayer[]; fixture
               type="button"
               key={p.element_id}
               onClick={() => onOpen(p.element_id)}
-              className="tile press flex min-h-11 min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 text-inherit hover:bg-[var(--chip-strong)]"
+              className="tile press flex min-h-11 min-w-0 flex-col items-center gap-0.5 px-0.5 py-1.5 text-inherit hover:bg-[var(--tile-hover)]"
             >
               <div className="flex items-center gap-[3px]">
                 <span className="text-[11px] tabular-nums text-muted">{i + 1}</span>

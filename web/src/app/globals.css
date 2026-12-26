@@ -34,6 +34,11 @@
   --muted: #5d6166;                     /* 6.2:1 on white — every secondary sentence */
   --line: rgba(0, 0, 0, .08);
   --chip-strong: rgba(0, 0, 0, .08);
+  /* A tile that is a button darkens (lightens, in dark) its own grey on hover. chip-strong is
+     translucent, so over a white sheet it lands on about #ebebeb, the idle tile's own tone, and
+     the hover vanished. Declared once: the dark blocks set --surface-2 and --fg on this same
+     element, so it resolves per theme. */
+  --tile-hover: color-mix(in srgb, var(--surface-2), var(--fg) 8%);
   color-scheme: light;
 }
 

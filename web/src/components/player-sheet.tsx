@@ -230,7 +230,7 @@ export function PlayerSheet({
                       <button
                         key={o.other.element_id}
                         onClick={o.apply}
-                        className="tile press flex min-h-11 items-center justify-between gap-2.5 px-3 py-2 text-left hover:bg-[var(--chip-strong)]"
+                        className="tile press flex min-h-11 items-center justify-between gap-2.5 px-3 py-2 text-left hover:bg-[var(--tile-hover)]"
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="text-[12px] font-semibold text-muted">{o.other.position}</span>

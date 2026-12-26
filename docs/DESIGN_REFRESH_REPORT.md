@@ -189,6 +189,12 @@ The bench slots in `pitch.tsx` behave the same way. In the dark theme the hover 
 possible fix is `hover:bg-[color-mix(in_srgb,var(--surface-2),var(--fg)_8%)]`. Not applied, because
 it is a design call.
 
+**Fixed 2026-12-26.** A `--tile-hover` token, `color-mix(in srgb, var(--surface-2), var(--fg) 8%)`,
+declared once in `globals.css` and used by both tile buttons (the swap list in `player-sheet.tsx`
+and the bench slots in `pitch.tsx`). Measured in headless Chrome at 1440: light idle `#eceef0`,
+hovered `#dbdddf`; dark idle `#1c1d1f`, hovered about `#2d2e2f`. Dark is a touch subtler than the
+old translucent hover, and now the same step in both themes.
+
 **Greens that fit no 4.6 row and aren't a status colour from section 3.** All left as they were:
 - `app/model/page.tsx`:
   - :35 and :37, the better figure in each ours-v-FPL pair;
