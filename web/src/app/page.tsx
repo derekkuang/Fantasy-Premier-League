@@ -3,8 +3,9 @@
 // One action, then proof. The previous version led with the FPL-team-id field, which is the
 // one path that cannot work before the first deadline — the FPL API exposes no manager squads
 // until then, so every real id a visitor typed returned a 404 through the whole preseason
-// acquisition window. Building a squad works today, for anyone, with nothing to look up, and
-// the result is a shareable link. So that is the button, and the id field folds away beneath it.
+// acquisition window. Building a squad works for anyone, with nothing to look up, and the result
+// is a shareable link. So that is the main button. Once the season is under way most visitors
+// already have a team, so the id field shows beneath it, open, with a quiet button (2026-12-28).
 //
 // The proof, the live top five (beside the action on a desktop, under it on a phone), is REAL
 // data from the live payload, not a mocked screenshot. On a site whose entire position is "we
@@ -59,7 +60,7 @@ export default async function Home() {
             Build a squad <span aria-hidden>→</span>
           </Link>
           <p className="text-center text-[13px] text-muted lg:text-left">The real rules: £100m, at most three per club. No account.</p>
-          <TeamSearch collapsible />
+          <TeamSearch quiet />
         </div>
       </div>
 

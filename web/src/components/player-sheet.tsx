@@ -20,7 +20,7 @@ import {
   type PredictionFixture,
   type SetPieces,
 } from "@/lib/api";
-import { fdrColour, fdrGlyph, getClub } from "@/lib/clubs";
+import { fdrColour, fdrGlyph, fdrTint, getClub } from "@/lib/clubs";
 import { BAND_BLURB, BAND_RANGE, bandStyle } from "@/lib/risk";
 import { Jersey } from "@/components/jersey";
 import { Fold } from "@/components/fold";
@@ -196,7 +196,7 @@ export function PlayerSheet({
                       key={`${f.gw}-${f.opp}`}
                       title={`GW${f.gw} v ${f.opp} (${f.home ? "home" : "away"}), difficulty ${f.fdr} of 5`}
                       className="flex flex-col items-center gap-0.5 rounded-control px-0.5 py-1.5"
-                      style={{ background: `color-mix(in oklab, ${c} 16%, transparent)` }}
+                      style={{ background: fdrTint(f.fdr) }}
                     >
                       <span className="text-[11px] tabular-nums text-muted">GW{f.gw}</span>
                       <span className="flex items-center gap-1">
