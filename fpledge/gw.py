@@ -6,6 +6,7 @@ scripts stay thin and can't drift apart.
 
 from __future__ import annotations
 
+import time
 from collections import defaultdict
 
 from . import config, playermeta
@@ -14,6 +15,7 @@ from .fdr import fixture_ticker
 from .ingest import footballdata, oddsapi
 from .lineup import projected_xi, recent_starts
 from .matches import club_form, match_previews
+from .models import distribution
 from .models.dixon_coles import DixonColesModel
 from .models.rates import PRIOR_K, blended_rates, season_totals
 from .models.teammap import build_odds_team_map, build_team_map
@@ -353,6 +355,41 @@ def records_for_gw(gw: int, seasons: list[str] | None = None) -> dict | None:
     }
 
 
+def attach_outlook(records: list[dict], dist_inputs: dict, params=None) -> dict:
+    """Store each expected starter's score outlook on his records (docs/BOOM_BUST.md, third rule).
+
+    `score_outlook` = {"lo", "hi"} (10th-90th percentile of his gameweek points) and, for positions in
+    `OUTLOOK_CEILING_POSITIONS`, "high_ceiling". Only for `OUTLOOK_RANGE_POSITIONS` and players
+    whose chance of playing reaches `OUTLOOK_MIN_P_PLAY`, the population the rule tested. A double
+    gameweek gets one outlook over both fixtures, on both records. Stored, not served: the API
+    projection leaves it out until the confirmation ships it. Never raises: a failure is
+    reported in the returned summary and the records are left without it.
+    """
+    if not config.OUTLOOK_COMPUTE:
+        return {"computed": False, "reason": "OUTLOOK_COMPUTE is off"}
+    t0 = time.perf_counter()
+    try:
+        params = params or distribution.load()
+        xp_gw: dict = defaultdict(float)
+        for r in records:
+            xp_gw[r["element_id"]] += r["xp"]
+        out = {}
+        for el, inputs in dist_inputs.items():
+            if (inputs[0].position not in config.OUTLOOK_RANGE_POSITIONS
+                    or max(i.p_play for i in inputs) < config.OUTLOOK_MIN_P_PLAY):
+                continue
+            out[el] = distribution.outlook(inputs, xp_gw[el], params,
+                                           config.OUTLOOK_CEILING_POSITIONS)
+        for r in records:
+            if r["element_id"] in out:
+                r["score_outlook"] = out[r["element_id"]]
+    except Exception as e:  # noqa: BLE001 -- an optional field must never block a precompute
+        return {"computed": False, "error": f"{type(e).__name__}: {e}"}
+    return {"computed": True, "n_players": len(out),
+            "n_high_ceiling": sum(1 for o in out.values() if o.get("high_ceiling")),
+            "seconds": round(time.perf_counter() - t0, 2)}
+
+
 def assemble_for_serving(
     gw: int, horizon: int = 8, seasons: list[str] | None = None
 ) -> dict | None:
@@ -368,12 +405,14 @@ def assemble_for_serving(
     # Market-implied lambdas for fixtures with a betting line (near GWs); engine is fallback.
     market, market_report = _market_lambda_map(inp["fpl_teams"])
     gw_fixtures = [(h, a) for (g, h, a) in inp["fixtures"] if g == gw]
+    dist_inputs: dict = {}
     records, fallback, coverage = compute_xp_records(
         inp["players"], inp["fpl_teams"], gw_fixtures, inp["engine"], inp["tmap"],
         inp["prices"], availability=inp["availability"], market_lambdas=market,
         meta=inp["meta"], recent_minutes=inp["recent_minutes"], rates=inp["rates"],
-        starts_by_gw=inp.get("starts_by_gw"),
+        starts_by_gw=inp.get("starts_by_gw"), dist_sink=dist_inputs,
     )
+    outlook_report = attach_outlook(records, dist_inputs)
     ticker_fixtures = [{"gw": g, "home_id": h, "away_id": a} for (g, h, a) in inp["fixtures"]]
     ticker = fixture_ticker(
         inp["engine"], ticker_fixtures, inp["fpl_teams"], inp["tmap"],
@@ -417,6 +456,6 @@ def assemble_for_serving(
         "records": records, "fallback": fallback, "coverage": coverage,
         "fpl_teams": inp["fpl_teams"], "fixture_ticker": ticker, "horizon": horizon,
         "matches": previews, "source_report": inp["source_report"],
-        "market_report": market_report,
+        "market_report": market_report, "outlook_report": outlook_report,
         **{k: inp[k] for k in ("live", "deadlines", "fixture_teams", "club_of")},
     }

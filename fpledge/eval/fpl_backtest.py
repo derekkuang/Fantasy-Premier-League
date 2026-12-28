@@ -142,12 +142,14 @@ def validate_xp(
     saves_per_goal: float = config.SAVES_PER_EXPECTED_GOAL,
     save_points_mode: str = "linear",
     breakdown_sink: Callable[[int, int, dict, dict], None] | None = None,
+    context_sink: Callable[[int, int, dict, PlayerContext, dict], None] | None = None,
     dc_mode: str = "expected",
     dc_size: dict | None = None,
     card_k: float | None = None,
     card_prior: dict | None = None,
     assist_scale: dict | None = None,
     start_model=None,
+    inseason_prior: Sequence[str] = (),
 ):
     """Walk-forward score of model xP vs realized points, with FPL's xP as the baseline.
 
@@ -178,8 +180,19 @@ def validate_xp(
     `card_k` = inf uses the position rate alone. `assist_scale` ({position: factor})
     multiplies each player's assist share.
 
+    A STAT LAST SEASON NEVER RECORDED (docs/BOOM_BUST.md, second rule). With `prior_rates`, a
+    stat named in `inseason_prior` takes as its prior this season's per-90 at the player's
+    position, over every player's minutes in the gameweeks already played, instead of last
+    season's figure. It exists for 2025-26, whose prior season has no defensive contribution: a
+    prior of zero held every player's rate down all season, which production, whose prior
+    season has the stat, never does. Point-in-time like everything else here.
+
     `breakdown_sink(gw, element, row, breakdown)`, when given, receives every fixture's
     `expected_points_breakdown`, for audits of one term at a time. It changes no number.
+    `context_sink(gw, element, row, ctx, extras)` receives the `PlayerContext` itself, with the
+    inputs it does not carry (`x_minutes`, `dc_per90`, `dc_size`, `yellow_per90`, `red_per90`):
+    what `models.distribution` needs to rebuild the whole points distribution. It changes no
+    number either.
 
     THE BASELINE IS `fpl_xp_prev`, NOT `fpl_xp`. The shipped `xP` column is scraped after the
     gameweek and absorbs that gameweek's points through FPL's `form` average, so scoring
@@ -231,6 +244,8 @@ def validate_xp(
                 return _rate(a, key)
             return _per90(a[key], a["minutes"], min_rate_minutes)
         prior = prior_rates.get(el, {}).get(key, 0.0)
+        if key in inseason_prior:
+            prior = inseason_rates.get((a["position"], key), 0.0)
         if prior_k is None:
             return prior
         if rate_half_life:
@@ -245,6 +260,7 @@ def validate_xp(
 
     baseline_clean = True   # set False if a legacy caller supplies no shifted column
     acc: dict = {}  # element -> rolling totals (from GWs strictly before the current one)
+    inseason_rates: dict = {}  # (position, stat) -> per 90 to date, for `inseason_prior`
     records = []    # (gw, element, my_xp, fpl_xp, actual, position, minutes)
 
     # Saves-from-shots-faced (saves_mode="shots"). Accumulated under the SAME point-in-time
@@ -260,6 +276,16 @@ def validate_xp(
         if saves_mode in ("shots", "hybrid"):
             saves_rates = saves_model.SavesRates.build(save_counts) if save_counts else None
         if n > burn_in and acc:
+            inseason_rates.clear()
+            if inseason_prior:
+                tot: dict = defaultdict(float)
+                n90: dict = defaultdict(float)
+                for a_ in acc.values():
+                    n90[a_["position"]] += a_["minutes"] / 90.0
+                    for k_ in inseason_prior:
+                        tot[(a_["position"], k_)] += a_[k_]
+                inseason_rates.update({key: v / n90[key[0]] for key, v in tot.items()
+                                       if n90[key[0]] > 0})
             engine = DixonColesModel(half_life_days).fit([f for f in fixtures if f["gw"] < n])
             def _mp_avail(el, a, gw=n):
                 """Minutes prediction with live availability already folded in.
@@ -398,6 +424,12 @@ def validate_xp(
                     my_xp += expected_points(ctx)
                     if breakdown_sink is not None:
                         breakdown_sink(n, el, r, expected_points_breakdown(ctx))
+                    if context_sink is not None:
+                        context_sink(n, el, r, ctx, {
+                            "x_minutes": mp.x_minutes, "dc_per90": dc90,
+                            "dc_size": (dc_size or {}).get(pos) if dc_mode == "by_case" else None,
+                            "yellow_per90": yc90, "red_per90": rc90,
+                        })
                     scored = True
                 if scored:
                     # Three cases, kept distinct on purpose:

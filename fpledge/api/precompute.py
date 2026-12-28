@@ -96,6 +96,8 @@ def build_payload(gw: int, horizon: int = 8, run_ts: str | None = None,
             # Zero is a legitimate answer out of season and a red flag during one — the
             # artifact should say which, not leave a reader to infer it from the cells.
             "market": out.get("market_report", {}),
+            # The score outlook (boom/bust, third rule): stored on records, not yet served.
+            "score_outlook": out.get("outlook_report", {}),
         },
         # JSON object keys must be strings; the API normalises team ids back to int on read.
         "fpl_teams": {str(tid): name for tid, name in out["fpl_teams"].items()},

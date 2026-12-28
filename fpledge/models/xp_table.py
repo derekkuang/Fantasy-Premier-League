@@ -16,6 +16,7 @@ from .. import config
 from ..playermeta import EMPTY_META
 from . import rank
 from . import starts as start_model_mod
+from .distribution import DistInputs
 from .minutes import RECENT_GWS, MinutesModel
 from .shares import match_shares, rate_shares, team_minutes
 from .xpoints import (
@@ -67,8 +68,12 @@ def compute_xp_records(
     min_recent_gws: int = MIN_RECENT_GWS,
     rates: dict | None = None,
     starts_by_gw: dict | None = None,
+    dist_sink: dict | None = None,
 ):
     """Return (records, skipped_fixtures, coverage).
+
+    `dist_sink`, when given, collects each fixture's `distribution.DistInputs` as
+    {element_id: [one per fixture]}, for the score outlook (`gw.attach_outlook`).
 
     `starts_by_gw` ({code: [starts per GW]}, aligned with `recent_minutes`) puts a player who has
     crossed the recency switch on the start model (`models.starts`, HANDOFF §44) instead of
@@ -207,6 +212,12 @@ def compute_xp_records(
                     ),
                 )
                 bd = expected_points_breakdown(ctx)
+                if dist_sink is not None:
+                    yc90, rc90 = config.CARD_RATES_PER90.get(p["position"], (0.0, 0.0))
+                    dist_sink.setdefault(p["element_id"], []).append(DistInputs.from_context(
+                        ctx, mp.x_minutes, dc_per90=dc_per90,
+                        dc_size=config.DC_NB_SIZE.get(p["position"]),
+                        yellow_per90=yc90, red_per90=rc90))
                 xp = bd["total"]
                 eo = rank.effective_ownership(p["ownership"])
                 records.append(

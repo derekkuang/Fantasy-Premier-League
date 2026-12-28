@@ -146,6 +146,37 @@ def _nbinom_sf(k: int, mean: float, size: float) -> float:
     return max(0.0, 1.0 - cdf)
 
 
+def full_game_minutes(p_play: float, p_60: float, x_minutes: float,
+                      sub_minutes: float = config.SUB_APPEARANCE_MINUTES) -> float:
+    """Minutes in the "plays 60+" case: what expected minutes leave once the "comes on" case
+    (`p_play - p_60`, at `sub_minutes`) is taken out, kept between 60 and 90."""
+    if p_60 <= 0:
+        return 90.0
+    p_sub = max(p_play - p_60, 0.0)
+    return min(max((x_minutes - p_sub * sub_minutes) / p_60, 60.0), 90.0)
+
+
+def dc_case_probabilities(
+    dc_per90: float, p_play: float, p_60: float, x_minutes: float, position: str,
+    sub_minutes: float = config.SUB_APPEARANCE_MINUTES, size: float | None = None,
+) -> tuple[float, float]:
+    """(P(threshold | comes on), P(threshold | plays 60+)), the two cases
+    `dc_point_probability_by_case` weights. (0, 0) for keepers."""
+    if position == "DEF":
+        threshold = config.DC_THRESHOLD_DEF
+    elif position in ("MID", "FWD"):
+        threshold = config.DC_THRESHOLD_MID_FWD
+    else:
+        return 0.0, 0.0
+    rate = max(dc_per90, 0.0) / 90.0
+
+    def tail(mean: float) -> float:
+        return _poisson_sf(threshold, mean) if size is None else _nbinom_sf(threshold, mean, size)
+
+    full = full_game_minutes(p_play, p_60, x_minutes, sub_minutes)
+    return tail(rate * sub_minutes), tail(rate * full)
+
+
 def dc_point_probability_by_case(
     dc_per90: float, p_play: float, p_60: float, x_minutes: float, position: str,
     sub_minutes: float = config.SUB_APPEARANCE_MINUTES, size: float | None = None,
@@ -160,22 +191,12 @@ def dc_point_probability_by_case(
     at `sub_minutes`), the tail is taken in each, and the cases are weighted. `size` switches the
     Poisson tail for a negative binomial.
     """
-    if position == "DEF":
-        threshold = config.DC_THRESHOLD_DEF
-    elif position in ("MID", "FWD"):
-        threshold = config.DC_THRESHOLD_MID_FWD
-    else:
-        return 0.0
-    rate = max(dc_per90, 0.0) / 90.0
-
-    def tail(mean: float) -> float:
-        return _poisson_sf(threshold, mean) if size is None else _nbinom_sf(threshold, mean, size)
-
+    q_sub, q_full = dc_case_probabilities(
+        dc_per90, p_play, p_60, x_minutes, position, sub_minutes, size)
     p_sub = max(p_play - p_60, 0.0)
-    out = p_sub * tail(rate * sub_minutes)
+    out = p_sub * q_sub
     if p_60 > 0:
-        full = min(max((x_minutes - p_sub * sub_minutes) / p_60, 60.0), 90.0)
-        out += p_60 * tail(rate * full)
+        out += p_60 * q_full
     return min(out, 1.0)
 
 
