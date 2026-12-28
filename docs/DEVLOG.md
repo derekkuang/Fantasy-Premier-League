@@ -30,8 +30,8 @@ Kept current: edit this table as things happen.
   extension recreates it whenever it starts. It holds the extension's agent hooks and telemetry scripts and
   a `.gitignore` of `*`, so git never sees it. The fix is the owner's: disable the extension for
   this workspace, which VS Code keeps in its own state, not in a settings file.
-- **The owner said to merge #19 and #20.** Once #20 is in, `main` goes into #18 (a merge, not a
-  rebase), because HANDOFF's section map conflicts.
+- **PR #19 merged** (design refresh, 21:20 UTC) on the owner's go-ahead. #20 follows; once it is
+  in, `main` goes into #18 (a merge, not a rebase), because HANDOFF's section map conflicts.
 
 ## 2026-12-26
 

@@ -393,7 +393,8 @@ Anthropic key, so every match shows the template text.
 
 **Shipped since 2026-11-04** (PRs #2–#17, HANDOFF §35–§49): team strengths learn from this season;
 player rates blend in this season and the player list is rebuilt daily; predicted against scored on
-the player sheet; a simpler UI; team news by allowlist; Match Lab as its own page. Six fixes from
+the player sheet; a simpler UI; team news by allowlist; Match Lab as its own page; a design refresh
+(PR #19, 28 Dec: surfaces, type scale, radii, accent rules, a visible tile hover). Six fixes from
 comparing each scoring term with FPL's awards ([`docs/MODEL_FIXES.md`](docs/MODEL_FIXES.md)):
 
 | fix | status |
