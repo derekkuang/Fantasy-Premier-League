@@ -118,6 +118,16 @@ EXPERIMENTS = [
                    "such players play nine times in ten",
         "measured": "2026-11-16",
     },
+    {
+        "name": "Keeper save points, rounded per match",
+        "question": "FPL pays one point for every three saves in a match, rounded down. Should "
+                    "projections pay the same, instead of a third of a point per expected save?",
+        "delta": "keepers' save points a match on 2026-27 gameweeks 12–15: 0.91 projected before, "
+                 "0.60 after, 0.65 awarded; ranking unchanged",
+        "verdict": "kept — live from 30 November on the owner's decision, then confirmed on "
+                   "gameweeks 12–15, which had not been played when the test was written",
+        "measured": "2026-12-26",
+    },
 ]
 
 NOT_MODELLED: dict[str, str] = {
