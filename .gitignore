@@ -42,3 +42,8 @@ infra/*.tfplan
 # NOT inside fpledge/: build_lambda.sh rsyncs that whole directory into both deployment
 # packages and rsync does not read this file.
 .secrets/
+
+# Project notes (the dev log, HANDOFF, the fix tracker, design specs) stay on the owner's
+# machine and out of this public repository, from 2026-12-28. Code comments still cite them
+# by name, for example "HANDOFF §44".
+docs/
