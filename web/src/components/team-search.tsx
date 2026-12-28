@@ -6,7 +6,17 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function TeamSearch({ collapsible = false, align = "center" }: { collapsible?: boolean; align?: "center" | "left" }) {
+// `quiet` draws the submit as a bordered button, for a view whose main action is something else
+// (the design refresh allows one green button per view).
+export function TeamSearch({
+  collapsible = false,
+  align = "center",
+  quiet = false,
+}: {
+  collapsible?: boolean;
+  align?: "center" | "left";
+  quiet?: boolean;
+}) {
   const [id, setId] = useState("");            // the FPL team id the user types
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(!collapsible);
@@ -48,7 +58,7 @@ export function TeamSearch({ collapsible = false, align = "center" }: { collapsi
       <button
         type="submit"
         disabled={busy || id.trim() === ""}
-        className="btn-primary press px-5 py-3 disabled:cursor-not-allowed disabled:opacity-40"
+        className={`${quiet ? "btn-quiet" : "btn-primary"} press px-5 py-3 disabled:cursor-not-allowed disabled:opacity-40`}
       >
         {busy ? "Loading…" : "Get my GW plan"}
       </button>

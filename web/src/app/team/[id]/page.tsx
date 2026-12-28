@@ -37,7 +37,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 function ErrorState({ id, message }: { id: string; message: string }) {
   return (
     <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
-      <h1 className="text-[18px] font-semibold">Couldn&apos;t load team {id}</h1>
+      <h1 className="t-title text-[24px] font-bold">Couldn&apos;t load team {id}</h1>
       <p className="text-[15px] text-muted">{message}</p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Link
