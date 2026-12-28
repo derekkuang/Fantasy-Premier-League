@@ -1,4 +1,4 @@
-// The fixture cell: one coloured number, chosen by the lens.
+// The fixture cell's number, chosen by the lens.
 //
 // Overall is difficulty, 1 (easy) to 5 (hard): attack (chance to score) and defence (chance of a
 // clean sheet) averaged. The other lenses print the chance itself (HANDOFF §40): Win % is the
@@ -8,7 +8,6 @@
 // cell, 200 badges for five gameweeks, which made the grid hard to scan.
 
 import type { TickerFixture } from "@/lib/api";
-import { fdrColour, fdrGlyph } from "@/lib/clubs";
 import { pct, winBand, type FixtureOdds } from "@/lib/odds";
 
 export type TickerLens = "overall" | "win" | "goals" | "cs";
@@ -29,18 +28,16 @@ export function cellValue(f: TickerFixture, odds: FixtureOdds | undefined, lens:
   }
 }
 
-/* The band takes the full colour at full width: one bold block per fixture is what makes a
-   ticker scannable. The text always prints (never colour alone) in the band's glyph colour. */
+/* The value only. The tile it sits in owns the colour (fdrTint in lib/clubs.ts, a tint of the
+   band), so the number stays in the text colour on every band. The text always prints, so colour
+   is never the only signal. */
 export function SplitCell({ fixture, odds, lens }: { fixture: TickerFixture; odds?: FixtureOdds; lens: TickerLens }) {
   const v = cellValue(fixture, odds, lens);
   if (!v) {
-    return <span className="block py-[5px] text-center text-[13px] leading-none text-muted">–</span>;
+    return <span className="block text-center text-[13px] leading-none text-muted">–</span>;
   }
   return (
-    <span
-      className="block py-[5px] text-center text-[13px] font-bold leading-none tabular-nums"
-      style={{ background: fdrColour(v.band), color: fdrGlyph(v.band) }}
-    >
+    <span className="block text-center text-[13px] font-bold leading-none tabular-nums">
       {v.text}
     </span>
   );

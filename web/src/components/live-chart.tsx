@@ -49,7 +49,7 @@ export function LiveChart({ live }: { live: LiveRecord }) {
                 onClick={() => setActive(i)}
                 onPointerEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
-                className={`relative min-w-0 flex-1 rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
+                className={`relative min-w-0 flex-1 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
                   i === active ? "bg-black/[.04] dark:bg-white/[.07]" : ""
                 }`}
               >
@@ -61,13 +61,13 @@ export function LiveChart({ live }: { live: LiveRecord }) {
                 )}
                 {fpl != null && (
                   <span
-                    className="absolute left-1/2 h-[10px] w-[10px] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[var(--muted)] bg-[var(--background)]"
+                    className="absolute left-1/2 h-[10px] w-[10px] -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[var(--muted)] bg-[var(--surface)]"
                     style={{ bottom: `${fpl}%` }}
                   />
                 )}
                 <span
                   className="absolute left-1/2 h-[10px] w-[10px] -translate-x-1/2 translate-y-1/2 rounded-full"
-                  style={{ bottom: `${ours}%`, background: "var(--emerald-text)", boxShadow: "0 0 0 2px var(--background)" }}
+                  style={{ bottom: `${ours}%`, background: "var(--emerald-text)", boxShadow: "0 0 0 2px var(--surface)" }}
                 />
               </button>
             );

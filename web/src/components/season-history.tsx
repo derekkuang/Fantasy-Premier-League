@@ -90,7 +90,7 @@ export function SeasonHistory({ weeks }: { weeks: HistoryWeek[] }) {
         <span className="text-[11px] leading-none tabular-nums text-muted">{`top of chart ${top} pts`}</span>
         <div className="relative" style={{ height: CHART_H }}>
           <div
-            className="absolute inset-x-0 border-t border-black/15 dark:border-white/20"
+            className="absolute inset-x-0 border-t border-[var(--line)]"
             style={{ bottom: `${zero}%` }}
           />
           <div className="absolute inset-0 flex gap-[2px]">
@@ -105,7 +105,7 @@ export function SeasonHistory({ weeks }: { weeks: HistoryWeek[] }) {
                   onClick={() => setActive(i)}
                   onPointerEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
-                  className={`relative min-w-0 flex-1 rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
+                  className={`relative min-w-0 flex-1 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] ${
                     i === active ? "bg-black/[.05] dark:bg-white/[.08]" : ""
                   }`}
                 >
@@ -125,7 +125,7 @@ export function SeasonHistory({ weeks }: { weeks: HistoryWeek[] }) {
                       style={{
                         bottom: `calc(${y(w.xp)}% - 1px)`,
                         background: "var(--emerald-text)",
-                        boxShadow: "0 0 0 1.5px var(--background)",
+                        boxShadow: "0 0 0 1.5px var(--surface)",
                       }}
                     />
                   )}
@@ -149,7 +149,7 @@ export function SeasonHistory({ weeks }: { weeks: HistoryWeek[] }) {
       </p>
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted">
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2.5 w-2 rounded-t-[2px] bg-black/30 dark:bg-white/35" />
+          <span className="inline-block h-2.5 w-2 rounded-t-badge bg-black/30 dark:bg-white/35" />
           scored
         </span>
         <span className="flex items-center gap-1">
@@ -172,7 +172,7 @@ export function SeasonHistory({ weeks }: { weeks: HistoryWeek[] }) {
           </thead>
           <tbody>
             {[...weeks].reverse().map((w) => (
-              <tr key={w.gw} className="border-t border-black/[.06] dark:border-white/[.06]">
+              <tr key={w.gw} className="border-t border-[var(--line)]">
                 <td className="py-[5px]">{w.gw}</td>
                 <td className="py-[5px] font-mono">{vsLabel(w) ?? "–"}</td>
                 <td className="py-[5px] text-right">

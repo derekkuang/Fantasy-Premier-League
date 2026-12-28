@@ -28,7 +28,7 @@ export function TeamSearch({ collapsible = false, align = "center" }: { collapsi
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`press text-[14px] text-muted hover:text-[var(--emerald-text)] ${align === "left" ? "text-left" : "text-center"}`}
+        className={`press text-[15px] text-muted hover:text-[var(--emerald-text)] ${align === "left" ? "text-left" : "text-center"}`}
       >
         Have your FPL team ID? <span className="underline">Use it instead</span>
       </button>
@@ -42,14 +42,13 @@ export function TeamSearch({ collapsible = false, align = "center" }: { collapsi
         value={id}
         onChange={(e) => setId(e.target.value)}
         placeholder="Your FPL team ID (e.g. 1234567)"
-        className="flex-1 rounded-xl border border-black/15 bg-white px-4 py-3 text-base outline-none
-                   ring-[var(--focus)] focus:ring-2 dark:border-white/15 dark:bg-white/5"
+        className="flex-1 rounded-control border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-[16px] md:text-[15px]
+                   outline-none ring-[var(--focus)] focus:ring-2"
       />
       <button
         type="submit"
         disabled={busy || id.trim() === ""}
-        className="press rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white
-                   hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+        className="btn-primary press px-5 py-3 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? "Loading…" : "Get my GW plan"}
       </button>

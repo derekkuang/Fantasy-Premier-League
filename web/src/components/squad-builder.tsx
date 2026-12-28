@@ -5,9 +5,11 @@
 // first deadline the FPL API exposes no squads at all, so every real id 404s and the sample
 // team is the only thing anyone can look at. This is the way in for everyone else.
 //
-// Two panes, one job. The squad is always visible with its empty slots showing, because the
-// thing you most need to know while picking is what you still need. The picker below defaults
-// to whichever position still has a gap, so the common path is: open, tap, tap, tap.
+// Two panes, one job. From tablet width up the squad is always visible with its empty slots
+// showing, because the thing you most need to know while picking is what you still need. On a
+// phone it folds to one line ("7 of 15 picked") so the search stays on screen; one tap opens it.
+// The picker below defaults to whichever position still has a gap, so the common path is: open,
+// tap, tap, tap.
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -93,6 +95,8 @@ export function SquadBuilder({
   // `null` means "untouched, still showing whatever we arrived with".
   const [edited, setEdited] = useState<number[] | null>(null);
   const [viewingOverride, setViewingOverride] = useState<boolean | null>(null);
+  // Phones only: the picked squad folds to one line so the search sits above the fold.
+  const [showPicks, setShowPicks] = useState(false);
   const ids = edited ?? initial;
   const viewing = viewingOverride ?? linked.length > 0;
 
@@ -136,14 +140,14 @@ export function SquadBuilder({
           <button
             type="button"
             onClick={() => setViewingOverride(false)}
-            className="press rounded-full border border-[var(--line)] px-3 py-1.5 text-[13px] font-semibold hover:border-emerald-600"
+            className="btn-quiet press px-3 py-1.5 text-[13px]"
           >
             ← Edit squad
           </button>
           <button
             type="button"
             onClick={share}
-            className="press rounded-full bg-emerald-600 px-3 py-1.5 text-[13px] font-semibold text-white"
+            className="btn-primary press px-3 py-1.5 text-[13px]"
           >
             Copy share link
           </button>
@@ -156,8 +160,8 @@ export function SquadBuilder({
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6">
       <div className="flex flex-col gap-1">
-        <h1 className="t-title text-[22px] font-bold">Build a squad</h1>
-        <p className="text-[14px] text-muted">
+        <h1 className="t-title text-[24px] md:text-[28px] font-bold">Build a squad</h1>
+        <p className="text-[15px] text-muted">
           Fifteen players, £{BUDGET.toFixed(0)}m, at most three from one club. No account needed.
         </p>
         <TeamSearch collapsible align="left" />
@@ -173,7 +177,14 @@ export function SquadBuilder({
         onView={() => setViewingOverride(true)}
       />
 
-      <SquadSlots picks={picks} onRemove={remove} />
+      <button type="button" onClick={() => setShowPicks((v) => !v)} aria-expanded={showPicks}
+        className="btn-quiet press flex min-h-10 items-center justify-between px-3 text-[13px] md:hidden">
+        <span>{`Your squad · ${picks.length} of ${SQUAD_SIZE} picked`}</span>
+        <span className="text-muted">{showPicks ? "Hide" : "Show"}</span>
+      </button>
+      <div className={showPicks ? "" : "hidden md:block"}>
+        <SquadSlots picks={picks} onRemove={remove} />
+      </div>
 
       <Picker pool={pool} picks={picks} onAdd={add} />
     </main>
@@ -195,7 +206,7 @@ function Summary({
   const left = Math.round((BUDGET - cost) * 10) / 10;
   const over = left < 0;
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-black/10 p-3 shadow-sm dark:border-white/10">
+    <div className="card flex flex-col gap-2.5 p-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-end gap-5">
           <Metric label="picked" value={`${picks.length}/${SQUAD_SIZE}`} />
@@ -211,12 +222,12 @@ function Summary({
             type="button"
             onClick={onAuto}
             title="Fills the remaining slots with the highest projected players that still fit the budget. A legal start to edit, not an optimal squad."
-            className="press min-h-9 rounded-full border border-[var(--line)] px-3 py-1.5 text-[13px] font-semibold hover:border-emerald-600"
+            className="btn-quiet press min-h-9 px-3 py-1.5 text-[13px]"
           >
             Auto-pick
           </button>
           {picks.length > 0 && (
-            <button type="button" onClick={onClear} className="press min-h-9 rounded-full border border-black/10 px-3 py-1.5 text-[12px] font-semibold text-muted hover:border-rose-500 hover:text-rose-500 dark:border-white/10">
+            <button type="button" onClick={onClear} className="btn-quiet press min-h-9 px-3 py-1.5 text-[12px] text-muted hover:text-[var(--rose)]">
               Clear
             </button>
           )}
@@ -224,7 +235,7 @@ function Summary({
             type="button"
             onClick={onView}
             disabled={!complete}
-            className="press min-h-9 rounded-full bg-emerald-600 px-4 py-1.5 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-primary press min-h-9 px-4 py-1.5 text-[12px] disabled:cursor-not-allowed disabled:opacity-40"
           >
             View my team →
           </button>
@@ -237,7 +248,7 @@ function Summary({
           className="h-full rounded-full transition-[width] duration-200"
           style={{
             width: `${Math.min(100, (cost / BUDGET) * 100)}%`,
-            background: over ? "var(--rose)" : "#059669",
+            background: over ? "var(--rose)" : "var(--accent)",
           }}
         />
       </div>
@@ -245,7 +256,7 @@ function Summary({
       {problems.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {problems.map((v, i) => (
-            <span key={i} className="rounded-full border border-[var(--amber-br)] bg-[var(--amber-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--amber-fg)]">
+            <span key={i} className="rounded-control border border-[var(--amber-br)] bg-[var(--amber-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--amber-fg)]">
               {v.rule}: {v.detail}
             </span>
           ))}
@@ -263,7 +274,7 @@ function Summary({
 function Metric({ label, value, tone }: { label: string; value: string; tone?: "bad" }) {
   return (
     <div className="flex flex-col">
-      <span className={`t-title text-xl font-bold tabular-nums ${tone === "bad" ? "text-[var(--rose)]" : ""}`}>
+      <span className={`t-title text-[18px] font-bold tabular-nums ${tone === "bad" ? "text-[var(--rose)]" : ""}`}>
         {value}
       </span>
       <span className="text-[11px] text-muted">{label}</span>
@@ -292,7 +303,7 @@ function SquadSlots({ picks, onRemove }: { picks: Prediction[]; onRemove: (id: n
                     type="button"
                     onClick={() => onRemove(p.element_id)}
                     title={`Remove ${p.web_name}`}
-                    className="press group flex min-h-9 items-center gap-1.5 rounded-full border border-black/10 py-1 pl-1 pr-2.5 hover:border-rose-500 dark:border-white/10"
+                    className="press group flex min-h-9 items-center gap-1.5 rounded-control border border-[var(--line)] py-1 pl-1 pr-2.5 hover:border-rose-500"
                   >
                     <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={18} height={17} className="block flex-none" />
                     <span className="text-[12px] font-semibold">{p.web_name}</span>
@@ -304,7 +315,7 @@ function SquadSlots({ picks, onRemove }: { picks: Prediction[]; onRemove: (id: n
               {Array.from({ length: Math.max(0, empty) }, (_, i) => (
                 <span
                   key={`e${i}`}
-                  className="flex min-h-9 min-w-[84px] items-center justify-center rounded-full border border-dashed border-black/15 px-3 text-[11px] text-muted dark:border-white/15"
+                  className="flex min-h-9 min-w-[84px] items-center justify-center rounded-control border border-dashed border-[var(--line)] px-3 text-[11px] text-muted"
                 >
                   empty
                 </span>
@@ -357,11 +368,11 @@ function Picker({ pool, picks, onAdd }: { pool: Prediction[]; picks: Prediction[
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search player or club"
           aria-label="Search player or club"
-          className="min-h-10 w-full min-w-0 rounded-full border border-[var(--line)] bg-transparent px-4 text-[14px] outline-none ring-[var(--focus)] focus:ring-2 md:w-auto md:max-w-sm md:flex-1"
+          className="min-h-10 w-full min-w-0 rounded-control border border-[var(--line)] bg-[var(--surface)] px-4 text-[16px] outline-none ring-[var(--focus)] focus:ring-2 md:w-auto md:max-w-sm md:flex-1 md:text-[15px]"
         />
       </div>
 
-      <ul className="overflow-hidden rounded-2xl border border-black/10 shadow-sm dark:border-white/10">
+      <ul className="card overflow-hidden">
         {rows.length === 0 && (
           <li className="px-3 py-4 text-[13px] text-muted">No players match that.</li>
         )}
@@ -376,8 +387,8 @@ function Picker({ pool, picks, onAdd }: { pool: Prediction[]; picks: Prediction[
                 type="button"
                 onClick={() => !disabled && onAdd(p)}
                 disabled={disabled}
-                className={`press flex min-h-12 w-full items-center gap-2 border-b border-black/[.06] px-2.5 py-1.5 text-left dark:border-white/[.06] ${
-                  disabled ? "cursor-not-allowed opacity-45" : "hover:bg-black/[.02] dark:hover:bg-white/[.03]"
+                className={`press flex min-h-12 w-full items-center gap-2 border-b border-[var(--line)] px-2.5 py-1.5 text-left ${
+                  disabled ? "cursor-not-allowed opacity-45" : "hover:bg-[var(--chip)]"
                 }`}
               >
                 <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={22} height={21} className="block flex-none" />
@@ -394,7 +405,7 @@ function Picker({ pool, picks, onAdd }: { pool: Prediction[]; picks: Prediction[
                 <span className="w-12 flex-none text-right tabular-nums text-[13px] text-muted">
                   £{p.price.toFixed(1)}
                 </span>
-                <span className="w-10 flex-none text-right t-title text-[15px] font-bold tabular-nums text-emerald-600">
+                <span className="w-10 flex-none text-right t-title text-[15px] font-bold tabular-nums text-[var(--emerald-text)]">
                   {p.xp.toFixed(1)}
                 </span>
                 <span aria-hidden className="w-4 flex-none text-center text-[15px] text-muted">
@@ -409,7 +420,7 @@ function Picker({ pool, picks, onAdd }: { pool: Prediction[]; picks: Prediction[
         <button
           type="button"
           onClick={() => setLimit((n) => n + 20)}
-          className="press self-center rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-semibold"
+          className="btn-quiet press self-center px-4 py-2 text-[13px]"
         >
           Show 20 more of {rows.length}
         </button>

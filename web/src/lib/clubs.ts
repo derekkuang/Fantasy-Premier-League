@@ -66,3 +66,20 @@ export function fdrColour(rating: number): string {
 export function fdrGlyph(rating: number): string {
   return rating === 1 || rating === 4 ? "#0a0a0a" : "#ffffff";
 }
+
+/**
+ * A fixture tile's background: the difficulty as a tint of the surface, not a solid block.
+ * Text on a tint is always var(--fg). The lowest contrast is 9.1:1 (dark, band 1). Muted text
+ * is NOT legal on bands 1 and 5 in the light theme (4.1:1 and 3.5:1).
+ */
+const FDR_TINT: Record<number, string> = {
+  1: "color-mix(in srgb, #16a34a 36%, transparent)",
+  2: "color-mix(in srgb, #16a34a 18%, transparent)",
+  3: "var(--chip)",
+  4: "color-mix(in srgb, #ea580c 20%, transparent)",
+  5: "color-mix(in srgb, #dc2626 36%, transparent)",
+};
+
+export function fdrTint(rating: number): string {
+  return FDR_TINT[rating] ?? FDR_TINT[3];
+}
