@@ -152,7 +152,7 @@ recovered.
 | [`tests/`](tests/) | 695 pytest tests, ~10s, no network |
 | [`web/`](web/) | Next.js 16 · React 19 · Tailwind v4 front end |
 | [`infra/`](infra/) | Terraform describing the AWS stack, adopted from hand-built resources via `imports.tf` |
-| [`docs/`](docs/) | The research record, the runbook, deploy notes (see [Documentation](#documentation)) |
+| `docs/` | *Gitignored, kept locally.* The research record, the runbook, deploy notes (see [Documentation](#documentation)) |
 | [`.github/workflows/`](.github/workflows/) | `ci.yml` (checks, then deploy), `precompute.yml` (daily refit) |
 | `Makefile` | Every common command |
 | `Dockerfile` | Container path for the API. CI boots it; production uses Lambda zips instead |
@@ -383,7 +383,7 @@ start and +2.1/gw across eighteen (§23–§24).
 
 Season 2026-27. Gameweek 16 is complete. The festive deadlines are close together: GW17 on
 **26 December, 11:00 UTC**, GW18 on 29 December, GW19 on 1 January. The running record of what
-changed and what was decided is [`docs/DEVLOG.md`](docs/DEVLOG.md).
+changed and what was decided is `docs/DEVLOG.md`.
 
 **Working:** the daily precompute has been green every day since November, and GWs 1–17 are
 served with bookmaker odds (The Odds API, 17 of 17 fixtures for GW17). The published record on
@@ -395,7 +395,7 @@ Anthropic key, so every match shows the template text.
 player rates blend in this season and the player list is rebuilt daily; predicted against scored on
 the player sheet; a simpler UI; team news by allowlist; Match Lab as its own page; a design refresh
 (PR #19, 28 Dec: surfaces, type scale, radii, accent rules, a visible tile hover). Six fixes from
-comparing each scoring term with FPL's awards ([`docs/MODEL_FIXES.md`](docs/MODEL_FIXES.md)):
+comparing each scoring term with FPL's awards (`docs/MODEL_FIXES.md`):
 
 | fix | status |
 | --- | --- |
@@ -444,11 +444,13 @@ comparing each scoring term with FPL's awards ([`docs/MODEL_FIXES.md`](docs/MODE
 
 ## Documentation
 
+These live in `docs/`, which is kept on the owner's machine and not in this repository.
+
 | doc | read it for | note |
 | --- | --- | --- |
-| [`docs/DEVLOG.md`](docs/DEVLOG.md) | What changed, what was decided and by whom, and what is next, newest first | Start here after time away |
-| [`docs/HANDOFF.md`](docs/HANDOFF.md) | Every finding, retraction and decision, in about 50 numbered sections | Start with its section map, then §16, §24, §27 and §32–§49. Its header and §1–§4 describe the pre-deploy state of early August |
-| [`docs/MODEL_FIXES.md`](docs/MODEL_FIXES.md) | The tracker for errors in how projections are put together, E1–E10 | Each row's status and its test |
-| [`docs/MATCH_LAB.md`](docs/MATCH_LAB.md) | Match Lab's plan and checklist | Key matchups and the written read wait on the owner |
-| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | The runbook: schedules, alarms, smoke tests, key rotation | The cloud section is current; the launchd and cron sections are from the laptop era |
-| [`docs/DEPLOY.md`](docs/DEPLOY.md) | The live API's configuration and how to ship it | The "blocking list" at the top predates the deploy |
+| `docs/DEVLOG.md` | What changed, what was decided and by whom, and what is next, newest first | Start here after time away |
+| `docs/HANDOFF.md` | Every finding, retraction and decision, in about 50 numbered sections | Start with its section map, then §16, §24, §27 and §32–§49. Its header and §1–§4 describe the pre-deploy state of early August |
+| `docs/MODEL_FIXES.md` | The tracker for errors in how projections are put together, E1–E10 | Each row's status and its test |
+| `docs/MATCH_LAB.md` | Match Lab's plan and checklist | Key matchups and the written read wait on the owner |
+| `docs/OPERATIONS.md` | The runbook: schedules, alarms, smoke tests, key rotation | The cloud section is current; the launchd and cron sections are from the laptop era |
+| `docs/DEPLOY.md` | The live API's configuration and how to ship it | The "blocking list" at the top predates the deploy |
