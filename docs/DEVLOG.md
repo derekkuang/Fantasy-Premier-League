@@ -14,13 +14,24 @@ Kept current: edit this table as things happen.
 
 | when | what | how |
 |---|---|---|
-| a few hours before every deadline, until E7 is fixed | refresh by hand | `gh workflow run precompute.yml`. Next deadlines (UTC): GW18 29 Dec 18:00, GW19 1 Jan 18:30, GW20 5 Jan 18:00, GW21 16 Jan 11:00 |
+| a few hours before every deadline, until E7 is fixed | refresh by hand | `gh workflow run precompute.yml`. Next deadlines (UTC): GW18 29 Dec 18:00, GW19 1 Jan 18:30, GW20 5 Jan 18:00, GW21 16 Jan 11:00. GW18's is scheduled for 29 Dec 14:43 from a Claude session, which fires only if that session is still open: check `gh run list -w precompute.yml -L 2` after 15:00 |
 | once GW18 is final (about 2 Jan) | cards and assists confirmation, once | `make pull`, then `python scripts/compare_cards_assists.py --confirm`. SHIP keeps; DO NOT SHIP reverts the card term and assist scale in `xp_table`; INCONCLUSIVE closes E3/E4 and the owner decides whether they stay live |
 | same time | boom/bust confirmation, once | on `feat/boom-bust` (draft PR #18): `make pull`, then `python scripts/compare_boom_bust.py --confirm3`. What passes gets a display; what fails is dropped. If #20 has merged by then, merge `main` into the branch first (not a rebase): HANDOFF's section map and §49 conflict |
 | owner | open decisions | merge #18 before or after `--confirm3` (either is safe; nothing is served); which design-refresh follow-ups to take (#19); Match Lab key matchups; an `ANTHROPIC_API_KEY` secret for the written read; the legal placeholders |
 | owner | retire the laptop's launchd agents | blocked: the runbook (`OPERATIONS.md`) syncs local captures to S3 first, and this Mac's AWS user cannot list or write the `fpledge` bucket. Run the sync with credentials that can, then `launchctl bootout`. Until then they are harmless and back up the cloud snapshot if FPL 403s the Lambda |
-| owner | the VS Code extension "Migrate Java to Azure" | disable it for this workspace (Extensions view, Disable (Workspace)), or it writes `.github/modernize/` again |
+| owner | the VS Code extension "Migrate Java to Azure" (now named "GitHub Copilot modernization") | disable it for this workspace (Extensions view, Disable (Workspace)), then delete `.github/modernize/`. It has no setting that turns it off, and it starts on any workspace with a `.py` file |
 | any time | E7 properly | the snapshot Lambda dispatches the precompute 2–4 hours before a deadline; needs a fine-grained GitHub token stored in AWS |
+
+## 2026-12-28
+
+- **GW18 is live** from the scheduled run at 13:34 UTC (player data through GW17, The Odds API).
+  That would be 28 hours old at the deadline, so a dispatch is set for 29 Dec 14:43 UTC (Next up).
+- **`.github/modernize/` came back** at 08:46 UTC on 26 Dec, the morning it was cleared: the
+  extension recreates it whenever it starts. It holds the extension's agent hooks and telemetry scripts and
+  a `.gitignore` of `*`, so git never sees it. The fix is the owner's: disable the extension for
+  this workspace, which VS Code keeps in its own state, not in a settings file.
+- **The owner said to merge #19 and #20.** Once #20 is in, `main` goes into #18 (a merge, not a
+  rebase), because HANDOFF's section map conflicts.
 
 ## 2026-12-26
 
