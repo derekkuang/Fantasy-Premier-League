@@ -14,8 +14,8 @@ export function Footer() {
     <footer className="mt-8 border-t border-[var(--line)]">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-6">
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <span className="t-title text-[14px] font-bold">
-            FPL<span className="text-emerald-600">Edge</span>
+          <span className="t-title text-[15px] font-bold">
+            FPL<span className="text-[var(--emerald-text)]">Edge</span>
           </span>
           {LINKS.map(([href, label]) => (
             <Link key={href} href={href} className="text-[13px] text-muted hover:text-[var(--emerald-text)]">

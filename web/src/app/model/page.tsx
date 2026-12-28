@@ -72,18 +72,18 @@ export default async function ModelPage() {
   return (
     <PageShell narrow title="How the model does" subtitle="This season's projections, scored against what actually happened.">
       {/* the headline */}
-      <section className="flex flex-col gap-4 rounded-2xl border border-[var(--line)] p-4">
+      <section className="flex flex-col gap-4 card p-4">
         {sum ? (
           <>
             <h2 className="t-title text-[18px] font-semibold leading-snug">
               {`In ${sum.ours_ahead} of ${sum.gws_compared} gameweeks, our projections ranked the players better than FPL's own forecast did.`}
             </h2>
             <div className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col gap-1 rounded-[12px] bg-[var(--chip)] px-3 py-2.5">
+              <div className="flex flex-col gap-1 rounded-control bg-[var(--chip)] px-3 py-2.5">
                 <span className="t-title text-[24px] font-bold leading-none tabular-nums text-[var(--emerald-text)]">{sum.ours_rho.toFixed(2)}</span>
                 <span className="text-[12px] text-muted">our average ranking score</span>
               </div>
-              <div className="flex flex-col gap-1 rounded-[12px] bg-[var(--chip)] px-3 py-2.5">
+              <div className="flex flex-col gap-1 rounded-control bg-[var(--chip)] px-3 py-2.5">
                 <span className="t-title text-[24px] font-bold leading-none tabular-nums">{sum.fpl_rho.toFixed(2)}</span>
                 <span className="text-[12px] text-muted">FPL&apos;s, on the same players</span>
               </div>
@@ -147,8 +147,8 @@ export default async function ModelPage() {
               <span className="text-[13px] font-semibold">Average miss by position, players who featured</span>
               <div className="grid grid-cols-4 gap-2">
                 {["GK", "DEF", "MID", "FWD"].map((pos) => (
-                  <div key={pos} className="flex flex-col items-center rounded-[10px] bg-[var(--chip)] py-2">
-                    <span className="text-[16px] font-bold tabular-nums">{card.measured.mae_by_position_played[pos]?.toFixed(2) ?? "–"}</span>
+                  <div key={pos} className="flex flex-col items-center rounded-control bg-[var(--chip)] py-2">
+                    <span className="text-[15px] font-bold tabular-nums">{card.measured.mae_by_position_played[pos]?.toFixed(2) ?? "–"}</span>
                     <span className="text-[12px] text-muted">{pos}</span>
                   </div>
                 ))}
@@ -180,8 +180,8 @@ export default async function ModelPage() {
               return (
                 <li key={e.name} className="flex flex-col gap-0.5 border-t border-[var(--line)] py-2.5 first:border-t-0">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-[14px] font-semibold">{e.name}</span>
-                    <span className={`flex-none rounded-full px-2 py-0.5 text-[12px] font-semibold ${kept ? "bg-emerald-500/15 text-[var(--emerald-text)]" : "bg-[var(--chip)] text-muted"}`}>
+                    <span className="text-[15px] font-semibold">{e.name}</span>
+                    <span className={`flex-none rounded-control px-2 py-0.5 text-[12px] font-semibold ${kept ? "bg-emerald-500/15 text-[var(--emerald-text)]" : "bg-[var(--chip)] text-muted"}`}>
                       {kept ? "kept" : "dropped"}
                     </span>
                   </span>
@@ -198,7 +198,7 @@ export default async function ModelPage() {
           <dl className="flex flex-col">
             {card.not_modelled.map((n) => (
               <div key={n.topic} className="border-t border-[var(--line)] py-2.5 first:border-t-0">
-                <dt className="text-[14px] font-semibold">{n.topic}</dt>
+                <dt className="text-[15px] font-semibold">{n.topic}</dt>
                 <dd className="text-[13px] leading-relaxed text-muted">{n.detail}</dd>
               </div>
             ))}
@@ -209,7 +209,7 @@ export default async function ModelPage() {
           <dl className="flex flex-col">
             {Object.entries(card.method).map(([k, v]) => (
               <div key={k} className="border-t border-[var(--line)] py-2.5 first:border-t-0">
-                <dt className="text-[14px] font-semibold first-letter:uppercase">{k}</dt>
+                <dt className="text-[15px] font-semibold first-letter:uppercase">{k}</dt>
                 <dd className="text-[13px] leading-relaxed text-muted">{v}</dd>
               </div>
             ))}

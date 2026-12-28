@@ -3,7 +3,7 @@
 // grey blocks so the page never flashes blank.
 
 function Block({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-2xl bg-black/5 dark:bg-white/10 ${className}`} />;
+  return <div className={`animate-pulse rounded-card bg-black/5 dark:bg-white/10 ${className}`} />;
 }
 
 export default function Loading() {

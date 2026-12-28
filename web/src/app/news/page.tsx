@@ -40,7 +40,7 @@ export default async function NewsPage() {
       <JerseyDefs />
       <Explained
         label="Where does this come from?"
-        head={<span className="rounded-full bg-[var(--amber-bg)] px-2 py-0.5 text-[12px] font-semibold text-[var(--amber-fg)]">Beta</span>}
+        head={<span className="rounded-control bg-[var(--amber-bg)] px-2 py-0.5 text-[12px] font-semibold text-[var(--amber-fg)]">Beta</span>}
       >
         {"The injury list is FPL's own: everyone it marks doubtful, injured or suspended, in its words. " +
           "Stories come from club sites, the Premier League, the BBC and the Guardian, and stay only when the " +

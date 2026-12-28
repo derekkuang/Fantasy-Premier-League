@@ -58,18 +58,17 @@ function TeamLine({ team, p, pick }: { team: string | null; p: number; pick: Hub
 }
 
 function Card({ m }: { m: HubMatch }) {
-  const home = getClub(m.home), away = getClub(m.away);
   const flagged = (m.flagged.home ?? 0) + (m.flagged.away ?? 0);
   const parts = [
-    { key: "h", p: m.result.home_win, colour: home.primary },
-    { key: "d", p: m.result.draw, colour: "color-mix(in srgb, var(--muted) 45%, transparent)" },
-    { key: "a", p: m.result.away_win, colour: away.primary },
+    { key: "h", p: m.result.home_win, colour: "var(--fg)" },
+    { key: "d", p: m.result.draw, colour: "color-mix(in srgb, var(--fg) 18%, transparent)" },
+    { key: "a", p: m.result.away_win, colour: "color-mix(in srgb, var(--fg) 50%, transparent)" },
   ];
   const when = kickoffLabel(m.kickoff);
   return (
     <li>
       <Link href={`/match-lab/${m.id}`} prefetch={false}
-        className="press flex h-full flex-col gap-2.5 rounded-2xl border border-[var(--line)] p-4 text-inherit hover:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600">
+        className="card press flex h-full flex-col gap-2.5 p-4 text-inherit hover:border-[var(--muted)]">
         <div className="flex items-center justify-between gap-2 text-[12px] text-muted">
           <span>{when ?? `Gameweek ${m.gw}`}</span>
           <span>{m.source === "market" ? "bookmakers' odds" : "our model's odds"}</span>
@@ -79,7 +78,7 @@ function Card({ m }: { m: HubMatch }) {
           <TeamLine team={m.away} p={m.result.away_win} pick={m.pick.away} />
         </div>
         <div className="flex h-1.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
-          {parts.map((x) => <span key={x.key} className="h-full ring-1 ring-inset ring-black/10 dark:ring-white/15" style={{ width: `${x.p * 100}%`, background: x.colour }} />)}
+          {parts.map((x) => <span key={x.key} className="h-full" style={{ width: `${x.p * 100}%`, background: x.colour }} />)}
         </div>
         <p className="text-[12px] tabular-nums text-muted">
           {`Draw ${pct(m.result.draw)} · expected goals ${m.lam_home.toFixed(1)}–${m.lam_away.toFixed(1)} · clean sheet ${pct(m.clean_sheet.home)} · ${pct(m.clean_sheet.away)}`}
@@ -93,10 +92,10 @@ function Card({ m }: { m: HubMatch }) {
         {((m.gap != null && m.gap >= DISAGREE) || flagged > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {m.gap != null && m.gap >= DISAGREE && (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">Our model disagrees</span>
+              <span className="rounded-badge bg-[var(--amber-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--amber-fg)]">Our model disagrees</span>
             )}
             {flagged > 0 && (
-              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-900">
+              <span className="rounded-badge bg-[var(--rose-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--rose)]">
                 {`${flagged} injured or doubtful`}
               </span>
             )}

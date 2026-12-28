@@ -6,9 +6,10 @@
 // acquisition window. Building a squad works today, for anyone, with nothing to look up, and
 // the result is a shareable link. So that is the button, and the id field folds away beneath it.
 //
-// The proof strip is REAL data from the live payload, not a mocked screenshot. On a site whose
-// entire position is "we show you our working", an illustrative fake squad would be the one
-// thing on the page we couldn't stand behind.
+// The proof, the live top five (beside the action on a desktop, under it on a phone), is REAL
+// data from the live payload, not a mocked screenshot. On a site whose entire position is "we
+// show you our working", an illustrative fake squad would be the one thing on the page we
+// couldn't stand behind.
 
 import Link from "next/link";
 import { getLatestGw, getPredictions, type Prediction } from "@/lib/api";
@@ -31,7 +32,7 @@ async function topPicks(): Promise<{ gw: number; players: Prediction[]; total: n
     const players = predictions
       .filter((p) => !p.low_coverage)
       .sort((a, b) => b.xp - a.xp)
-      .slice(0, 4);
+      .slice(0, 5);
     return players.length ? { gw, players, total: predictions.length } : null;
   } catch {
     return null;   // a landing page must never depend on the API being up
@@ -42,72 +43,62 @@ export default async function Home() {
   const top = await topPicks();
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-7 px-5 py-14">
-      <div className="flex flex-col gap-3 text-center">
-        <h1 className="t-display text-[34px] font-bold sm:text-[42px]">
-          Pick 15. See what they&apos;ll <span className="text-emerald-600">score.</span>
-        </h1>
-        <p className="text-[15px] leading-relaxed text-muted">
-          A projected score for every player, the best captain and a squad check, from a match
-          model rather than a tip sheet.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3.5">
-        <Link
-          href="/squad"
-          className="press flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-[15px] font-semibold text-white hover:bg-emerald-500"
-        >
-          Build a squad <span aria-hidden>→</span>
-        </Link>
-        <p className="text-center text-[13px] text-muted">The real rules: £100m, at most three per club. No account.</p>
-        <TeamSearch collapsible />
+    <main className="mx-auto grid w-full max-w-5xl flex-1 content-center gap-8 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-center lg:gap-x-12 lg:py-16">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3 text-center lg:text-left">
+          <h1 className="t-display text-[34px] font-bold sm:text-[42px]">
+            Pick 15. See what they&apos;ll <span className="text-[var(--emerald-text)]">score.</span>
+          </h1>
+          <p className="text-[15px] leading-relaxed text-muted">
+            A projected score for every player, the best captain and a squad check, from a match
+            model rather than a tip sheet.
+          </p>
+        </div>
+        <div className="flex flex-col gap-3 lg:items-start">
+          <Link href="/squad" className="btn-primary press flex items-center justify-center gap-2 px-5 py-3.5 text-[15px]">
+            Build a squad <span aria-hidden>→</span>
+          </Link>
+          <p className="text-center text-[13px] text-muted lg:text-left">The real rules: £100m, at most three per club. No account.</p>
+          <TeamSearch collapsible />
+        </div>
       </div>
 
       {/* Live proof: the actual top of the actual table, rendered by the actual components. */}
       {top && (
-        <Link
-          href="/players"
-          className="press flex flex-col gap-2 rounded-2xl border border-[var(--line)] p-3 hover:border-emerald-600/50"
-        >
-          <span className="flex items-baseline justify-between text-[12px] font-semibold text-muted">
+        <Link href="/players" className="card press flex flex-col p-4 hover:border-[var(--muted)]">
+          <span className="flex items-baseline justify-between pb-1 text-[12px] font-semibold text-muted">
             <span>Top projected · GW{top.gw}</span>
-            <span className="normal-case tracking-normal text-emerald-600">see all →</span>
+            <span className="text-[var(--emerald-text)]">see all →</span>
           </span>
-          <span className="grid grid-cols-4 gap-2">
-            {top.players.map((p) => {
+          <ol className="flex flex-col">
+            {top.players.map((p, i) => {
               const club = getClub(p.team);
               return (
-                <span key={p.element_id} className="flex flex-col items-center gap-1">
-                  <Jersey
-                    primary={club.primary}
-                    secondary={club.secondary}
-                    pattern={club.pattern}
-                    width={30}
-                    height={28}
-                    className="block"
-                  />
-                  <span className="max-w-full truncate text-[12px] font-semibold">{p.web_name}</span>
-                  <span className="t-title text-[15px] font-bold tabular-nums text-emerald-600">
-                    {p.xp.toFixed(1)}
+                <li key={p.element_id} className="flex items-center gap-3 border-t border-[var(--line)] py-2.5 first:border-t-0">
+                  <span className="w-4 flex-none text-right font-mono text-[12px] tabular-nums text-muted">{i + 1}</span>
+                  <Jersey primary={club.primary} secondary={club.secondary} pattern={club.pattern} width={26} height={25} className="block flex-none" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[15px] font-semibold">{p.web_name}</span>
+                    <span className="text-[12px] text-muted">{club.shortCode} · {p.position}</span>
                   </span>
-                </span>
+                  <span className="t-title flex-none text-[18px] font-bold tabular-nums text-[var(--emerald-text)]">{p.xp.toFixed(1)}</span>
+                </li>
               );
             })}
-          </span>
+          </ol>
         </Link>
       )}
 
       {/* Three doors, not four claims. Each one is a page you can go and check. */}
-      <ul className="flex flex-col gap-2">
+      <ul className="grid gap-2 lg:col-span-2 lg:grid-cols-3">
         {pages(top?.total ?? null).map(([href, title, sub]) => (
           <li key={href}>
             <Link
               href={href}
-              className="press flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] px-3.5 py-2.5 hover:border-emerald-600/50"
+              className="card press flex items-center justify-between gap-3 px-3.5 py-2.5 hover:border-[var(--muted)]"
             >
               <span className="flex flex-col">
-                <span className="text-[14px] font-semibold">{title}</span>
+                <span className="text-[15px] font-semibold">{title}</span>
                 <span className="text-[13px] leading-relaxed text-muted">{sub}</span>
               </span>
               <span aria-hidden className="flex-none text-muted">→</span>
@@ -115,7 +106,6 @@ export default async function Home() {
           </li>
         ))}
       </ul>
-
     </main>
   );
 }
